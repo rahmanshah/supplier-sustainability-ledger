@@ -1,0 +1,9 @@
+.venv/
+.env
+__pycache__/
+.pytest_cache/
+data/cache/
+# Raw model requests/responses can contain invoice text: never commit them by default.
+data/model_calls/
+# Real (non-synthetic) invoices, anonymised or not, live here and nowhere else.
+data/private/

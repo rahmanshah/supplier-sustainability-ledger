@@ -1,0 +1,23 @@
+[project]
+name = "supplier-sustainability-ledger"
+version = "0.1.0"
+description = "Turns an SME's energy invoices into sustainability figures where every figure is linked to its source page and quote, checked by code and approved by a person."
+requires-python = ">=3.12"
+license = { text = "MIT" }
+dependencies = [
+    "openai>=3.57.0",
+    "pdfplumber>=0.11.10",
+    "pydantic>=2.13",
+    "python-dotenv>=1.2.4",
+    "streamlit>=1.67.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.0",
+    "reportlab>=4.0",  # synthetic invoices (Wed) and PDF fixtures in tests
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]

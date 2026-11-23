@@ -1,0 +1,30 @@
+# Supplier sustainability ledger
+
+Open-source tool: an SME's energy invoices in, sustainability figures out, every figure linked to the
+page and quote it came from, checked by code, approved by a person. Built on Lingonberry's engine
+(claim ledger, code validation) and the GAIK toolkit. Demo: AAIF Community Helsinki, 3 Dec 2026.
+
+## Rules
+- "LLMs read, rules decide": a model extracts facts; code checks and computes; ambiguity goes to a person, never guessed.
+- Every number is a row in the claim ledger (src/claims.py). Totals and Scope 2 are computed in code, never by a model.
+- A flag means "a person should look". Only a person's approval overrides a flag, and every edit is logged.
+- Synthetic invoices only in the repo. Real invoices go in data/private/ (gitignored), and only redacted or
+  anonymised copies are ever sent to an AI service. Never present synthetic results as real.
+- Never commit .env or data/model_calls/. Never print or log API keys.
+- Scope until the whole path works end to end: electricity invoices (text PDFs), two sites, one year.
+- MIT licence. Code adapted from Lingonberry keeps its header naming the source and copyright holder.
+- Avoid GPL/AGPL code and non-commercial (NC) data.
+
+## Stack and commands
+- Python 3.12, uv: `uv sync`, `uv run pytest`, `uv run python src/check_ledger.py`
+- Flat modules in src/ (like Lingonberry); tests put src/ on the path (pyproject).
+- pydantic, pdfplumber, openai (OpenAI SDK), streamlit (review screen, later)
+
+## Layout
+- src/claims.py   the claim record and its rules
+- src/ledger.py   SQLite ledger + append-only edit log (edit, approve, record_check)
+- src/sources.py  find a quote in a PDF page (whole-token matching, keeps minus signs)
+- src/numfmt.py   does a value appear in a quote (Finnish and English number formats)
+- src/checks.py   code checks that set flags and status
+- src/check_ledger.py  CLI that runs the checks and prints a summary
+- src/openai_client.py  structured OpenAI call, raw responses saved (adapted from Lingonberry's gemini.py)

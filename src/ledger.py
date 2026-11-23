@@ -1,0 +1,206 @@
+"""Claim ledger: data/ledger.sqlite with two tables.
+
+  claims  one row per figure (see src/claims.py for the record and its rules)
+  edits   append-only log of every change to a claim: who, when, which field, old and new value, why.
+          People edit through edit() / approve(); the checks write through record_check().
+
+Adapted from Lingonberry (junction26-lingonberry-equal-care, MIT, Copyright (c) 2026 Shah Rahman),
+src/ledger.py. Differences: pydantic record, an edit log, and create() refuses to overwrite an existing
+ledger (the log is evidence) unless replace=True.
+
+Run directly to create an empty ledger.
+"""
+import json
+import sqlite3
+from datetime import datetime, timezone
+from pathlib import Path
+
+from claims import METHODS, STATUSES, TYPES, Claim, Flag
+
+DB = Path("data/ledger.sqlite")
+
+# Fields a person may change in the review screen. A computed claim is never edited by hand.
+EDITABLE = ("site", "period", "value", "unit", "source_file", "page", "quote", "notes")
+# Changing one of these means the figure no longer is what the extractor read, so method becomes "manual".
+CONTENT_FIELDS = ("value", "unit", "source_file", "page", "quote")
+
+COLUMNS = ("id", "site", "period", "quantity", "value", "unit", "source_file", "page", "quote", "method",
+           "method_detail", "type", "status", "flags", "inputs", "notes")
+
+
+def _in(values) -> str:
+    return ", ".join(repr(v) for v in values)
+
+
+SCHEMA = f"""
+CREATE TABLE claims (
+    id            TEXT PRIMARY KEY,
+    site          TEXT,
+    period        TEXT NOT NULL,
+    quantity      TEXT NOT NULL,
+    value         REAL NOT NULL,
+    unit          TEXT NOT NULL,
+    source_file   TEXT,
+    page          INTEGER,
+    quote         TEXT,
+    method        TEXT NOT NULL CHECK (method IN ({_in(METHODS)})),
+    method_detail TEXT,
+    type          TEXT NOT NULL CHECK (type IN ({_in(TYPES)})),
+    status        TEXT NOT NULL CHECK (status IN ({_in(STATUSES)})),
+    flags         TEXT NOT NULL DEFAULT '[]',
+    inputs        TEXT NOT NULL DEFAULT '[]',
+    notes         TEXT
+);
+CREATE TABLE edits (
+    id        INTEGER PRIMARY KEY AUTOINCREMENT,
+    claim_id  TEXT NOT NULL REFERENCES claims(id),
+    field     TEXT NOT NULL,
+    old_value TEXT,
+    new_value TEXT,
+    who       TEXT NOT NULL,
+    reason    TEXT,
+    at        TEXT NOT NULL
+);
+"""
+
+
+def _now() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+def connect(path: Path = DB) -> sqlite3.Connection:
+    con = sqlite3.connect(path)
+    con.row_factory = sqlite3.Row
+    con.execute("PRAGMA foreign_keys = ON")
+    return con
+
+
+def create(path: Path = DB, replace: bool = False) -> sqlite3.Connection:
+    """Create an empty ledger. Refuses to overwrite an existing one unless replace=True."""
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if path.exists():
+        if not replace:
+            raise FileExistsError(f"{path} exists; pass replace=True to discard it and its edit log")
+        path.unlink()
+    con = connect(path)
+    con.executescript(SCHEMA)
+    return con
+
+
+def _to_row(c: Claim) -> tuple:
+    d = c.model_dump()
+    d["flags"] = json.dumps(d["flags"], ensure_ascii=False)
+    d["inputs"] = json.dumps(d["inputs"], ensure_ascii=False)
+    return tuple(d[col] for col in COLUMNS)
+
+
+def _from_row(row: sqlite3.Row) -> Claim:
+    d = dict(row)
+    d["flags"] = [Flag(**f) for f in json.loads(d["flags"])]
+    d["inputs"] = json.loads(d["inputs"])
+    return Claim(**d)
+
+
+def insert(con: sqlite3.Connection, claims: list[Claim]) -> None:
+    ids = [c.id for c in claims]
+    dupes = {i for i in ids if ids.count(i) > 1}
+    if dupes:
+        raise ValueError(f"Duplicate claim ids in this batch: {sorted(dupes)[:5]}")
+    existing = {r["id"] for r in con.execute(f"SELECT id FROM claims WHERE id IN ({','.join('?' * len(ids))})", ids)}
+    if existing:
+        raise ValueError(f"Claim ids already in the ledger: {sorted(existing)[:5]}")
+    with con:
+        con.executemany(f"INSERT INTO claims ({', '.join(COLUMNS)}) VALUES ({', '.join('?' * len(COLUMNS))})",
+                        [_to_row(c) for c in claims])
+
+
+def get(con: sqlite3.Connection, claim_id: str) -> Claim:
+    row = con.execute("SELECT * FROM claims WHERE id = ?", (claim_id,)).fetchone()
+    if row is None:
+        raise KeyError(f"No claim {claim_id!r}")
+    return _from_row(row)
+
+
+def all_claims(con: sqlite3.Connection) -> list[Claim]:
+    return [_from_row(r) for r in con.execute("SELECT * FROM claims ORDER BY id")]
+
+
+def edit_log(con: sqlite3.Connection, claim_id: str | None = None) -> list[dict]:
+    sql, args = "SELECT * FROM edits", ()
+    if claim_id:
+        sql, args = sql + " WHERE claim_id = ?", (claim_id,)
+    return [dict(r) for r in con.execute(sql + " ORDER BY id", args)]
+
+
+def _show(v) -> str | None:
+    if v is None:
+        return None
+    if isinstance(v, list):
+        return json.dumps([x.model_dump() if hasattr(x, "model_dump") else x for x in v], ensure_ascii=False)
+    return str(v)
+
+
+def _write(con: sqlite3.Connection, old: Claim, new: Claim, fields: tuple[str, ...], who: str,
+           reason: str | None, at: str | None) -> list[str]:
+    """Update the claim row and log one edits row per field that actually changed. Returns those fields."""
+    changed = [f for f in fields if getattr(old, f) != getattr(new, f)]
+    if not changed:
+        return []
+    at = at or _now()
+    with con:
+        sets = ", ".join(f"{f} = ?" for f in changed)
+        vals = [json.dumps([x.model_dump() for x in getattr(new, f)], ensure_ascii=False) if f == "flags"
+                else getattr(new, f) for f in changed]
+        con.execute(f"UPDATE claims SET {sets} WHERE id = ?", (*vals, old.id))
+        con.executemany(
+            "INSERT INTO edits (claim_id, field, old_value, new_value, who, reason, at) VALUES (?,?,?,?,?,?,?)",
+            [(old.id, f, _show(getattr(old, f)), _show(getattr(new, f)), who, reason, at) for f in changed])
+    return changed
+
+
+def edit(con: sqlite3.Connection, claim_id: str, changes: dict, who: str, reason: str,
+         at: str | None = None) -> Claim:
+    """A person corrects a figure. Re-validates the whole claim, sets method to "manual" if the figure
+    itself changed, marks it person-approved, and logs every changed field."""
+    if not who.strip() or not reason.strip():
+        raise ValueError("an edit needs who and a reason")
+    old = get(con, claim_id)
+    if old.type == "computed":
+        raise ValueError(f"{claim_id} is computed: correct its inputs, code recomputes it")
+    bad = set(changes) - set(EDITABLE)
+    if bad:
+        raise ValueError(f"cannot edit {sorted(bad)}; editable: {', '.join(EDITABLE)}")
+    data = old.model_dump()
+    data.update(changes)
+    if any(data[f] != getattr(old, f) for f in CONTENT_FIELDS):
+        data["method"] = "manual"
+    data["status"] = "person-approved"
+    new = Claim.model_validate(data)  # raises if the corrected claim is no longer valid
+    if not _write(con, old, new, EDITABLE + ("method", "status"), who, reason, at):
+        raise ValueError("nothing to change")
+    return new
+
+
+def approve(con: sqlite3.Connection, claim_id: str, who: str, reason: str = "accepted as extracted",
+            at: str | None = None) -> Claim:
+    """A person accepts a figure as it is (flags stay on record)."""
+    if not who.strip():
+        raise ValueError("an approval needs who")
+    old = get(con, claim_id)
+    new = old.model_copy(update={"status": "person-approved"})
+    _write(con, old, new, ("status",), who, reason, at)
+    return new
+
+
+def record_check(con: sqlite3.Connection, claim_id: str, status: str, flags: list[Flag],
+                 who: str = "code", at: str | None = None) -> bool:
+    """Store a check run's flags and status. Logs only if something changed. Returns True if it did."""
+    old = get(con, claim_id)
+    new = old.model_copy(update={"status": status, "flags": flags})
+    return bool(_write(con, old, new, ("status", "flags"), who, "automated check", at))
+
+
+if __name__ == "__main__":
+    create().close()
+    print("Created empty", DB)
