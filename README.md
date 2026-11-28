@@ -48,6 +48,7 @@ The AAIF Community Helsinki hackathon (3 December 2026) has no prizes or judging
 | When | What |
 |---|---|
 | 23 Nov (before the event) | Repo set up. Claim record, SQLite ledger with edit log, quote-in-PDF check, value/unit-in-quote checks, computed-claim propagation, tests (adapted from Lingonberry, see below). |
+| 24–28 Nov (before the event) | Synthetic invoice generator (24 PDFs plus answer key). GAIK Knowledge Curator tried on the synthetic invoices through the hosted demo; results in docs/gaik-curator-evaluation.md. |
 | 3 Dec (on the day) | _to be filled in_ |
 
 All invoices in this repository are **synthetic**. Results on synthetic data are not real results.
@@ -56,4 +57,4 @@ All invoices in this repository are **synthetic**. Results on synthetic data are
 
 MIT. Built on **Lingonberry**, the team's Junction 2026 project for AstraZeneca's "Equal Care Across Finland" challenge ([junction26-lingonberry-equal-care](https://github.com/rahmanshah/junction26-lingonberry-equal-care)). The claim ledger, quote checking and the model wrapper (Lingonberry's Gemini wrapper, ported to the OpenAI SDK) are adapted from it; each adapted file's header names the original. Copyright (c) 2026 Shah Rahman, as in Lingonberry's LICENSE.
 
-Planned integration: the [GAIK toolkit](https://gaik.ai/) (MIT), whose Extractor and Validator are to be swappable behind a simple interface.
+GAIK toolkit ([gaik.ai](https://gaik.ai/), MIT): the Knowledge Curator has been evaluated on the synthetic invoices (see [docs/gaik-curator-evaluation.md](docs/gaik-curator-evaluation.md)). Integration is planned behind the extraction interface, so GAIK's Extractor and Validator can be swapped in.

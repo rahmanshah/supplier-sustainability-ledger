@@ -1,0 +1,539 @@
+{
+  "section_id": "electricity_invoices",
+  "units": [
+    {
+      "id": "electricity_invoices-01",
+      "topic": "laskutuskausi",
+      "time_qualifier": "01.01.2025 - 31.01.2025",
+      "summary": "Laskutuskausi oli 01.01.2025 - 31.01.2025.",
+      "quote": "Laskutuskausi\n01.01.2025 - 31.01.2025",
+      "source": {
+        "file": "A_Sahkolasku_2025-01.pdf",
+        "locator": "page 1"
+      },
+      "source_class": "primary",
+      "confidence": "high"
+    },
+    {
+      "id": "electricity_invoices-02",
+      "topic": "sähkönkulutus",
+      "time_qualifier": "01.01.2025 - 31.01.2025",
+      "summary": "Sähkön kulutukseksi ilmoitettiin 49 370,08 kWh.",
+      "quote": "Sähkön kulutus\n49 370,08 kWh",
+      "source": {
+        "file": "A_Sahkolasku_2025-01.pdf",
+        "locator": "page 1"
+      },
+      "source_class": "primary",
+      "confidence": "high"
+    },
+    {
+      "id": "electricity_invoices-03",
+      "topic": "laskun loppusumma",
+      "time_qualifier": "01.01.2025 - 31.01.2025",
+      "summary": "Laskun loppusumma oli 6 738,18 EUR.",
+      "quote": "Laskun loppusumma\n6 738,18 EUR",
+      "source": {
+        "file": "A_Sahkolasku_2025-01.pdf",
+        "locator": "page 1"
+      },
+      "source_class": "primary",
+      "confidence": "high"
+    },
+    {
+      "id": "electricity_invoices-04",
+      "topic": "laskutuskausi",
+      "time_qualifier": "01.02.2025 - 28.02.2025",
+      "summary": "Laskutuskausi oli 01.02.2025 - 28.02.2025.",
+      "quote": "Laskutuskausi\n01.02.2025 - 28.02.2025",
+      "source": {
+        "file": "A_Sahkolasku_2025-02.pdf",
+        "locator": "page 1"
+      },
+      "source_class": "primary",
+      "confidence": "high"
+    },
+    {
+      "id": "electricity_invoices-05",
+      "topic": "sähkönkulutus",
+      "time_qualifier": "01.02.2025 - 28.02.2025",
+      "summary": "Sähkön kulutukseksi ilmoitettiin 50 929,19 kWh.",
+      "quote": "Sähkön kulutus\n50 929,19 kWh",
+      "source": {
+        "file": "A_Sahkolasku_2025-02.pdf",
+        "locator": "page 1"
+      },
+      "source_class": "primary",
+      "confidence": "high"
+    },
+    {
+      "id": "electricity_invoices-06",
+      "topic": "laskun loppusumma",
+      "time_qualifier": "01.02.2025 - 28.02.2025",
+      "summary": "Laskun loppusumma oli 6 257,33 EUR.",
+      "quote": "Laskun loppusumma\n6 257,33 EUR",
+      "source": {
+        "file": "A_Sahkolasku_2025-02.pdf",
+        "locator": "page 1"
+      },
+      "source_class": "primary",
+      "confidence": "high"
+    },
+    {
+      "id": "electricity_invoices-07",
+      "topic": "laskutuskausi",
+      "time_qualifier": "01.03.2025 - 31.03.2025",
+      "summary": "Laskutuskausi oli 01.03.2025 - 31.03.2025.",
+      "quote": "Laskutuskausi\n01.03.2025 - 31.03.2025",
+      "source": {
+        "file": "A_Sahkolasku_2025-03 (1).pdf",
+        "locator": "page 1"
+      },
+      "source_class": "primary",
+      "confidence": "high"
+    },
+    {
+      "id": "electricity_invoices-08",
+      "topic": "sähkönkulutus",
+      "time_qualifier": "01.03.2025 - 31.03.2025",
+      "summary": "Sähkön kulutukseksi ilmoitettiin 47 453,27 kWh.",
+      "quote": "Sähkön kulutus\n47 453,27 kWh",
+      "source": {
+        "file": "A_Sahkolasku_2025-03 (1).pdf",
+        "locator": "page 1"
+      },
+      "source_class": "primary",
+      "confidence": "high"
+    },
+    {
+      "id": "electricity_invoices-09",
+      "topic": "laskun loppusumma",
+      "time_qualifier": "01.03.2025 - 31.03.2025",
+      "summary": "Laskun loppusumma oli 5 301,57 EUR.",
+      "quote": "Laskun loppusumma\n5 301,57 EUR",
+      "source": {
+        "file": "A_Sahkolasku_2025-03 (1).pdf",
+        "locator": "page 1"
+      },
+      "source_class": "primary",
+      "confidence": "high"
+    },
+    {
+      "id": "electricity_invoices-10",
+      "topic": "laskutuskausi",
+      "time_qualifier": "01.03.2025 - 31.03.2025",
+      "summary": "Laskutuskausi oli 01.03.2025 - 31.03.2025.",
+      "quote": "Laskutuskausi\n01.03.2025 - 31.03.2025",
+      "source": {
+        "file": "A_Sahkolasku_2025-03.pdf",
+        "locator": "page 1"
+      },
+      "source_class": "primary",
+      "confidence": "high"
+    },
+    {
+      "id": "electricity_invoices-11",
+      "topic": "sähkönkulutus",
+      "time_qualifier": "01.03.2025 - 31.03.2025",
+      "summary": "Sähkön kulutukseksi ilmoitettiin 47 453,27 kWh.",
+      "quote": "Sähkön kulutus\n47 453,27 kWh",
+      "source": {
+        "file": "A_Sahkolasku_2025-03.pdf",
+        "locator": "page 1"
+      },
+      "source_class": "primary",
+      "confidence": "high"
+    },
+    {
+      "id": "electricity_invoices-12",
+      "topic": "laskun loppusumma",
+      "time_qualifier": "01.03.2025 - 31.03.2025",
+      "summary": "Laskun loppusumma oli 5 301,57 EUR.",
+      "quote": "Laskun loppusumma\n5 301,57 EUR",
+      "source": {
+        "file": "A_Sahkolasku_2025-03.pdf",
+        "locator": "page 1"
+      },
+      "source_class": "primary",
+      "confidence": "high"
+    },
+    {
+      "id": "electricity_invoices-13",
+      "topic": "laskutuskausi",
+      "time_qualifier": "01.04.2025 - 30.04.2025",
+      "summary": "Laskutuskausi oli 01.04.2025 - 30.04.2025.",
+      "quote": "Laskutuskausi\n01.04.2025 - 30.04.2025",
+      "source": {
+        "file": "A_Sahkolasku_2025-04.pdf",
+        "locator": "page 1"
+      },
+      "source_class": "primary",
+      "confidence": "high"
+    },
+    {
+      "id": "electricity_invoices-14",
+      "topic": "sähkönkulutus",
+      "time_qualifier": "01.04.2025 - 30.04.2025",
+      "summary": "Sähkön kulutukseksi ilmoitettiin 44 245,96 kWh.",
+      "quote": "Sähkön kulutus\n44 245,96 kWh",
+      "source": {
+        "file": "A_Sahkolasku_2025-04.pdf",
+        "locator": "page 1"
+      },
+      "source_class": "primary",
+      "confidence": "high"
+    },
+    {
+      "id": "electricity_invoices-15",
+      "topic": "laskun loppusumma",
+      "time_qualifier": "01.04.2025 - 30.04.2025",
+      "summary": "Laskun loppusumma oli 4 106,40 EUR.",
+      "quote": "Laskun loppusumma\n4 106,40 EUR",
+      "source": {
+        "file": "A_Sahkolasku_2025-04.pdf",
+        "locator": "page 1"
+      },
+      "source_class": "primary",
+      "confidence": "high"
+    },
+    {
+      "id": "electricity_invoices-16",
+      "topic": "laskutuskausi",
+      "time_qualifier": "01.05.2025 - 31.05.2025",
+      "summary": "Laskutuskausi oli 01.05.2025 - 31.05.2025.",
+      "quote": "Laskutuskausi\n01.05.2025 - 31.05.2025",
+      "source": {
+        "file": "A_Sahkolasku_2025-05.pdf",
+        "locator": "page 1"
+      },
+      "source_class": "primary",
+      "confidence": "high"
+    },
+    {
+      "id": "electricity_invoices-17",
+      "topic": "sähkönkulutus",
+      "time_qualifier": "01.05.2025 - 31.05.2025",
+      "summary": "Sähkön kulutukseksi ilmoitettiin 42 856,90 kWh.",
+      "quote": "Sähkön kulutus\n42 856,90 kWh",
+      "source": {
+        "file": "A_Sahkolasku_2025-05.pdf",
+        "locator": "page 1"
+      },
+      "source_class": "primary",
+      "confidence": "high"
+    },
+    {
+      "id": "electricity_invoices-18",
+      "topic": "laskun loppusumma",
+      "time_qualifier": "01.05.2025 - 31.05.2025",
+      "summary": "Laskun loppusumma oli 3 652,75 EUR.",
+      "quote": "Laskun loppusumma\n3 652,75 EUR",
+      "source": {
+        "file": "A_Sahkolasku_2025-05.pdf",
+        "locator": "page 1"
+      },
+      "source_class": "primary",
+      "confidence": "high"
+    },
+    {
+      "id": "electricity_invoices-19",
+      "topic": "laskutuskausi",
+      "time_qualifier": "01.06.2025 - 30.06.2025",
+      "summary": "Laskutuskausi oli 01.06.2025 - 30.06.2025.",
+      "quote": "Laskutuskausi\n01.06.2025 - 30.06.2025",
+      "source": {
+        "file": "A_Sahkolasku_2025-06.pdf",
+        "locator": "page 1"
+      },
+      "source_class": "primary",
+      "confidence": "high"
+    },
+    {
+      "id": "electricity_invoices-20",
+      "topic": "sähkönkulutus",
+      "time_qualifier": "01.06.2025 - 30.06.2025",
+      "summary": "Sähkön kulutukseksi ilmoitettiin 39 434,00 kWh.",
+      "quote": "Sähkön kulutus\n39 434,00 kWh",
+      "source": {
+        "file": "A_Sahkolasku_2025-06.pdf",
+        "locator": "page 1"
+      },
+      "source_class": "primary",
+      "confidence": "high"
+    },
+    {
+      "id": "electricity_invoices-21",
+      "topic": "laskun loppusumma",
+      "time_qualifier": "01.06.2025 - 30.06.2025",
+      "summary": "Laskun loppusumma oli 3 146,81 EUR.",
+      "quote": "Laskun loppusumma\n3 146,81 EUR",
+      "source": {
+        "file": "A_Sahkolasku_2025-06.pdf",
+        "locator": "page 1"
+      },
+      "source_class": "primary",
+      "confidence": "high"
+    },
+    {
+      "id": "electricity_invoices-22",
+      "topic": "laskutuskausi",
+      "time_qualifier": "01.07.2025 - 31.07.2025",
+      "summary": "Laskutuskausi oli 01.07.2025 - 31.07.2025.",
+      "quote": "Laskutuskausi\n01.07.2025 - 31.07.2025",
+      "source": {
+        "file": "A_Sahkolasku_2025-07.pdf",
+        "locator": "page 1"
+      },
+      "source_class": "primary",
+      "confidence": "high"
+    },
+    {
+      "id": "electricity_invoices-23",
+      "topic": "sähkönkulutus",
+      "time_qualifier": "01.07.2025 - 31.07.2025",
+      "summary": "Sähkön kulutukseksi ilmoitettiin 38 563,77 kWh.",
+      "quote": "Sähkön kulutus\n38 563,77 kWh",
+      "source": {
+        "file": "A_Sahkolasku_2025-07.pdf",
+        "locator": "page 1"
+      },
+      "source_class": "primary",
+      "confidence": "high"
+    },
+    {
+      "id": "electricity_invoices-24",
+      "topic": "laskun loppusumma",
+      "time_qualifier": "01.07.2025 - 31.07.2025",
+      "summary": "Laskun loppusumma oli 2 392,49 EUR.",
+      "quote": "Laskun loppusumma\n2 392,49 EUR",
+      "source": {
+        "file": "A_Sahkolasku_2025-07.pdf",
+        "locator": "page 1"
+      },
+      "source_class": "primary",
+      "confidence": "high"
+    },
+    {
+      "id": "electricity_invoices-25",
+      "topic": "laskutuskausi",
+      "time_qualifier": "01.08.2025 - 31.08.2025",
+      "summary": "Laskutuskausi oli 01.08.2025 - 31.08.2025.",
+      "quote": "Laskutuskausi\n01.08.2025 - 31.08.2025",
+      "source": {
+        "file": "A_Sahkolasku_2025-08.pdf",
+        "locator": "page 1"
+      },
+      "source_class": "primary",
+      "confidence": "high"
+    },
+    {
+      "id": "electricity_invoices-26",
+      "topic": "sähkönkulutus",
+      "time_qualifier": "01.08.2025 - 31.08.2025",
+      "summary": "Sähkön kulutukseksi ilmoitettiin 42 381,10 kWh.",
+      "quote": "Sähkön kulutus\n42 381,10 kWh",
+      "source": {
+        "file": "A_Sahkolasku_2025-08.pdf",
+        "locator": "page 1"
+      },
+      "source_class": "primary",
+      "confidence": "high"
+    },
+    {
+      "id": "electricity_invoices-27",
+      "topic": "laskun loppusumma",
+      "time_qualifier": "01.08.2025 - 31.08.2025",
+      "summary": "Laskun loppusumma oli 2 943,21 EUR.",
+      "quote": "Laskun loppusumma\n2 943,21 EUR",
+      "source": {
+        "file": "A_Sahkolasku_2025-08.pdf",
+        "locator": "page 1"
+      },
+      "source_class": "primary",
+      "confidence": "high"
+    },
+    {
+      "id": "electricity_invoices-28",
+      "topic": "laskutuskausi",
+      "time_qualifier": "01.09.2025 - 30.09.2025",
+      "summary": "Laskutuskausi oli 01.09.2025 - 30.09.2025.",
+      "quote": "Laskutuskausi\n01.09.2025 - 30.09.2025",
+      "source": {
+        "file": "A_Sahkolasku_2025-09.pdf",
+        "locator": "page 1"
+      },
+      "source_class": "primary",
+      "confidence": "high"
+    },
+    {
+      "id": "electricity_invoices-29",
+      "topic": "sähkönkulutus",
+      "time_qualifier": "01.09.2025 - 30.09.2025",
+      "summary": "Laskun sähkönkulutuksen kohdassa ilmoitetaan 43 325,32 MWh.",
+      "quote": "Sähkön kulutus\n43 325,32 MWh",
+      "source": {
+        "file": "A_Sahkolasku_2025-09.pdf",
+        "locator": "page 1"
+      },
+      "source_class": "primary",
+      "confidence": "high"
+    },
+    {
+      "id": "electricity_invoices-30",
+      "topic": "sähkönkulutus",
+      "time_qualifier": "01.09.2025 - 30.09.2025",
+      "summary": "Saman laskun erittelyrivin sähkönkulutuksen yksikkönä on kWh.",
+      "quote": "43 325,32 kWh",
+      "source": {
+        "file": "A_Sahkolasku_2025-09.pdf",
+        "locator": "page 1"
+      },
+      "source_class": "primary",
+      "confidence": "high"
+    },
+    {
+      "id": "electricity_invoices-31",
+      "topic": "laskun loppusumma",
+      "time_qualifier": "01.09.2025 - 30.09.2025",
+      "summary": "Laskun loppusumma oli 3 185,83 EUR.",
+      "quote": "Laskun loppusumma\n3 185,83 EUR",
+      "source": {
+        "file": "A_Sahkolasku_2025-09.pdf",
+        "locator": "page 1"
+      },
+      "source_class": "primary",
+      "confidence": "high"
+    },
+    {
+      "id": "electricity_invoices-32",
+      "topic": "laskutuskausi",
+      "time_qualifier": "01.10.2025 - 31.10.2025",
+      "summary": "Laskutuskausi oli 01.10.2025 - 31.10.2025.",
+      "quote": "Laskutuskausi\n01.10.2025 - 31.10.2025",
+      "source": {
+        "file": "A_Sahkolasku_2025-10.pdf",
+        "locator": "page 1"
+      },
+      "source_class": "primary",
+      "confidence": "high"
+    },
+    {
+      "id": "electricity_invoices-33",
+      "topic": "sähkönkulutus",
+      "time_qualifier": "01.10.2025 - 31.10.2025",
+      "summary": "Sähkön kulutukseksi ilmoitettiin 44 611,27 kWh.",
+      "quote": "Sähkön kulutus\n44 611,27 kWh",
+      "source": {
+        "file": "A_Sahkolasku_2025-10.pdf",
+        "locator": "page 1"
+      },
+      "source_class": "primary",
+      "confidence": "high"
+    },
+    {
+      "id": "electricity_invoices-34",
+      "topic": "laskun loppusumma",
+      "time_qualifier": "01.10.2025 - 31.10.2025",
+      "summary": "Laskun loppusumma oli 4 061,05 EUR.",
+      "quote": "Laskun loppusumma\n4 061,05 EUR",
+      "source": {
+        "file": "A_Sahkolasku_2025-10.pdf",
+        "locator": "page 1"
+      },
+      "source_class": "primary",
+      "confidence": "high"
+    },
+    {
+      "id": "electricity_invoices-35",
+      "topic": "laskutuskausi",
+      "time_qualifier": "01.11.2025 - 30.11.2025",
+      "summary": "Laskutuskausi oli 01.11.2025 - 30.11.2025.",
+      "quote": "Laskutuskausi\n01.11.2025 - 30.11.2025",
+      "source": {
+        "file": "A_Sahkolasku_2025-11.pdf",
+        "locator": "page 1"
+      },
+      "source_class": "primary",
+      "confidence": "high"
+    },
+    {
+      "id": "electricity_invoices-36",
+      "topic": "sähkönkulutus",
+      "time_qualifier": "01.11.2025 - 30.11.2025",
+      "summary": "Sähkönkulutukseksi on merkitty arvioksi 46 887,93 kWh.",
+      "quote": "Sähkön kulutus (arvio)\n46 887,93 kWh",
+      "source": {
+        "file": "A_Sahkolasku_2025-11.pdf",
+        "locator": "page 1"
+      },
+      "source_class": "primary",
+      "confidence": "high"
+    },
+    {
+      "id": "electricity_invoices-37",
+      "topic": "laskun loppusumma",
+      "time_qualifier": "01.11.2025 - 30.11.2025",
+      "summary": "Laskun loppusumma oli 5 010,19 EUR.",
+      "quote": "Laskun loppusumma\n5 010,19 EUR",
+      "source": {
+        "file": "A_Sahkolasku_2025-11.pdf",
+        "locator": "page 1"
+      },
+      "source_class": "primary",
+      "confidence": "high"
+    },
+    {
+      "id": "electricity_invoices-38",
+      "topic": "laskutuskausi",
+      "time_qualifier": "01.12.2025 - 31.12.2025",
+      "summary": "Laskutuskausi oli 01.12.2025 - 31.12.2025.",
+      "quote": "Laskutuskausi\n01.12.2025 - 31.12.2025",
+      "source": {
+        "file": "A_Sahkolasku_2025-12.pdf",
+        "locator": "page 1"
+      },
+      "source_class": "primary",
+      "confidence": "high"
+    },
+    {
+      "id": "electricity_invoices-39",
+      "topic": "sähkönkulutus",
+      "time_qualifier": "01.12.2025 - 31.12.2025",
+      "summary": "Sähkön kulutukseksi ilmoitettiin 48 681,17 kWh.",
+      "quote": "Sähkön kulutus\n48 681,17 kWh",
+      "source": {
+        "file": "A_Sahkolasku_2025-12.pdf",
+        "locator": "page 1"
+      },
+      "source_class": "primary",
+      "confidence": "high"
+    },
+    {
+      "id": "electricity_invoices-40",
+      "topic": "laskun loppusumma",
+      "time_qualifier": "01.12.2025 - 31.12.2025",
+      "summary": "Laskun loppusumma oli 6 193,56 EUR.",
+      "quote": "Laskun loppusumma\n6 193,56 EUR",
+      "source": {
+        "file": "A_Sahkolasku_2025-12.pdf",
+        "locator": "page 1"
+      },
+      "source_class": "primary",
+      "confidence": "high"
+    }
+  ],
+  "missing": [],
+  "conflicts": [
+    {
+      "topic": "sähkönkulutus",
+      "description": "A_Sahkolasku_2025-09.pdf ilmoittaa sähkön kulutukseksi 43 325,32 MWh laskun kulutuskohdassa (yksikkö 43 325,32 kWh:n yhteydessä erittelyrivillä).",
+      "status": "unresolved",
+      "unit_ids": [
+        "electricity_invoices-28",
+        "electricity_invoices-29"
+      ],
+      "preferred_unit_ids": [],
+      "resolved_by": null
+    }
+  ]
+}

@@ -1,0 +1,449 @@
+{
+  "section_id": "electricity_invoices",
+  "units": [
+    {
+      "id": "electricity_invoices-01",
+      "topic": "billing period",
+      "time_qualifier": "1.1.2025 - 31.1.2025",
+      "summary": "The billing period is 1.1.2025 - 31.1.2025.",
+      "quote": "Laskutuskausi 1.1.2025 - 31.1.2025",
+      "source": {
+        "file": "B_Lasku_2025-01.pdf",
+        "locator": "page 1"
+      },
+      "source_class": "primary",
+      "confidence": "high"
+    },
+    {
+      "id": "electricity_invoices-02",
+      "topic": "electricity consumption",
+      "time_qualifier": "1.1.2025 - 31.1.2025",
+      "summary": "Reported electricity consumption is 14 317,75 kWh.",
+      "quote": "Sähköenergia 14 317,75 kWh",
+      "source": {
+        "file": "B_Lasku_2025-01.pdf",
+        "locator": "page 2"
+      },
+      "source_class": "primary",
+      "confidence": "high"
+    },
+    {
+      "id": "electricity_invoices-03",
+      "topic": "invoice total",
+      "time_qualifier": "1.1.2025 - 31.1.2025",
+      "summary": "The amount payable is 1 977,73 EUR.",
+      "quote": "Maksettava yhteensä 1 977,73 EUR",
+      "source": {
+        "file": "B_Lasku_2025-01.pdf",
+        "locator": "page 1"
+      },
+      "source_class": "primary",
+      "confidence": "high"
+    },
+    {
+      "id": "electricity_invoices-04",
+      "topic": "billing period",
+      "time_qualifier": "1.2.2025 - 28.2.2025",
+      "summary": "The billing period is 1.2.2025 - 28.2.2025.",
+      "quote": "Laskutuskausi 1.2.2025 - 28.2.2025",
+      "source": {
+        "file": "B_Lasku_2025-02.pdf",
+        "locator": "page 1"
+      },
+      "source_class": "primary",
+      "confidence": "high"
+    },
+    {
+      "id": "electricity_invoices-05",
+      "topic": "electricity consumption",
+      "time_qualifier": "1.2.2025 - 28.2.2025",
+      "summary": "Reported electricity consumption is 13 536,23 kWh.",
+      "quote": "Sähköenergia 13 536,23 kWh",
+      "source": {
+        "file": "B_Lasku_2025-02.pdf",
+        "locator": "page 2"
+      },
+      "source_class": "primary",
+      "confidence": "high"
+    },
+    {
+      "id": "electricity_invoices-06",
+      "topic": "invoice total",
+      "time_qualifier": "1.2.2025 - 28.2.2025",
+      "summary": "The amount payable is 1 804,02 EUR.",
+      "quote": "Maksettava yhteensä 1 804,02 EUR",
+      "source": {
+        "file": "B_Lasku_2025-02.pdf",
+        "locator": "page 1"
+      },
+      "source_class": "primary",
+      "confidence": "high"
+    },
+    {
+      "id": "electricity_invoices-07",
+      "topic": "billing period",
+      "time_qualifier": "1.3.2025 - 31.3.2025",
+      "summary": "The billing period is 1.3.2025 - 31.3.2025.",
+      "quote": "Laskutuskausi 1.3.2025 - 31.3.2025",
+      "source": {
+        "file": "B_Lasku_2025-03.pdf",
+        "locator": "page 1"
+      },
+      "source_class": "primary",
+      "confidence": "high"
+    },
+    {
+      "id": "electricity_invoices-08",
+      "topic": "electricity consumption",
+      "time_qualifier": "1.3.2025 - 31.3.2025",
+      "summary": "Reported electricity consumption is 12 938,97 kWh.",
+      "quote": "Sähköenergia 12 938,97 kWh",
+      "source": {
+        "file": "B_Lasku_2025-03.pdf",
+        "locator": "page 2"
+      },
+      "source_class": "primary",
+      "confidence": "high"
+    },
+    {
+      "id": "electricity_invoices-09",
+      "topic": "invoice total",
+      "time_qualifier": "1.3.2025 - 31.3.2025",
+      "summary": "The amount payable is 1 635,27 EUR.",
+      "quote": "Maksettava yhteensä 1 635,27 EUR",
+      "source": {
+        "file": "B_Lasku_2025-03.pdf",
+        "locator": "page 1"
+      },
+      "source_class": "primary",
+      "confidence": "high"
+    },
+    {
+      "id": "electricity_invoices-10",
+      "topic": "billing period",
+      "time_qualifier": "1.4.2025 - 30.4.2025",
+      "summary": "The billing period is 1.4.2025 - 30.4.2025.",
+      "quote": "Laskutuskausi 1.4.2025 - 30.4.2025",
+      "source": {
+        "file": "B_Lasku_2025-04.pdf",
+        "locator": "page 1"
+      },
+      "source_class": "primary",
+      "confidence": "high"
+    },
+    {
+      "id": "electricity_invoices-11",
+      "topic": "electricity consumption",
+      "time_qualifier": "1.4.2025 - 30.4.2025",
+      "summary": "Reported electricity consumption is 12 043,68 kWh.",
+      "quote": "Sähköenergia 12 043,68 kWh",
+      "source": {
+        "file": "B_Lasku_2025-04.pdf",
+        "locator": "page 2"
+      },
+      "source_class": "primary",
+      "confidence": "high"
+    },
+    {
+      "id": "electricity_invoices-12",
+      "topic": "invoice total",
+      "time_qualifier": "1.4.2025 - 30.4.2025",
+      "summary": "The amount payable is 1 160,62 EUR.",
+      "quote": "Maksettava yhteensä 1 160,62 EUR",
+      "source": {
+        "file": "B_Lasku_2025-04.pdf",
+        "locator": "page 1"
+      },
+      "source_class": "primary",
+      "confidence": "high"
+    },
+    {
+      "id": "electricity_invoices-13",
+      "topic": "billing period",
+      "time_qualifier": "1.5.2025 - 31.5.2025",
+      "summary": "The billing period is 1.5.2025 - 31.5.2025.",
+      "quote": "Laskutuskausi 1.5.2025 - 31.5.2025",
+      "source": {
+        "file": "B_Lasku_2025-05.pdf",
+        "locator": "page 1"
+      },
+      "source_class": "primary",
+      "confidence": "high"
+    },
+    {
+      "id": "electricity_invoices-14",
+      "topic": "electricity consumption",
+      "time_qualifier": "1.5.2025 - 31.5.2025",
+      "summary": "Reported electricity consumption is 10,772 MWh.",
+      "quote": "Sähköenergia 10,772 MWh",
+      "source": {
+        "file": "B_Lasku_2025-05.pdf",
+        "locator": "page 2"
+      },
+      "source_class": "primary",
+      "confidence": "high"
+    },
+    {
+      "id": "electricity_invoices-15",
+      "topic": "invoice total",
+      "time_qualifier": "1.5.2025 - 31.5.2025",
+      "summary": "The amount payable is 940,92 EUR.",
+      "quote": "Maksettava yhteensä 940,92 EUR",
+      "source": {
+        "file": "B_Lasku_2025-05.pdf",
+        "locator": "page 1"
+      },
+      "source_class": "primary",
+      "confidence": "high"
+    },
+    {
+      "id": "electricity_invoices-16",
+      "topic": "meter-reading unit on electricity invoice",
+      "time_qualifier": "1.5.2025 - 31.5.2025",
+      "summary": "The initial meter reading is stated in kWh; the electricity-consumption quantity on this invoice is stated in MWh.",
+      "quote": "Lukema alku 410 873,63 kWh",
+      "source": {
+        "file": "B_Lasku_2025-05.pdf",
+        "locator": "page 2"
+      },
+      "source_class": "primary",
+      "confidence": "high"
+    },
+    {
+      "id": "electricity_invoices-17",
+      "topic": "billing period",
+      "time_qualifier": "1.6.2025 - 30.6.2025",
+      "summary": "The billing period is 1.6.2025 - 30.6.2025.",
+      "quote": "Laskutuskausi 1.6.2025 - 30.6.2025",
+      "source": {
+        "file": "B_Lasku_2025-06.pdf",
+        "locator": "page 1"
+      },
+      "source_class": "primary",
+      "confidence": "high"
+    },
+    {
+      "id": "electricity_invoices-18",
+      "topic": "electricity consumption",
+      "time_qualifier": "1.6.2025 - 30.6.2025",
+      "summary": "Reported electricity consumption is 9 293,70 kWh.",
+      "quote": "Sähköenergia 9 293,70 kWh",
+      "source": {
+        "file": "B_Lasku_2025-06.pdf",
+        "locator": "page 2"
+      },
+      "source_class": "primary",
+      "confidence": "high"
+    },
+    {
+      "id": "electricity_invoices-19",
+      "topic": "invoice total",
+      "time_qualifier": "1.6.2025 - 30.6.2025",
+      "summary": "The amount payable is 805,65 EUR.",
+      "quote": "Maksettava yhteensä 805,65 EUR",
+      "source": {
+        "file": "B_Lasku_2025-06.pdf",
+        "locator": "page 1"
+      },
+      "source_class": "primary",
+      "confidence": "high"
+    },
+    {
+      "id": "electricity_invoices-20",
+      "topic": "billing period",
+      "time_qualifier": "1.7.2025 - 31.7.2025",
+      "summary": "The billing period is 1.7.2025 - 31.7.2025.",
+      "quote": "Laskutuskausi 1.7.2025 - 31.7.2025",
+      "source": {
+        "file": "B_Lasku_2025-07.pdf",
+        "locator": "page 1"
+      },
+      "source_class": "primary",
+      "confidence": "high"
+    },
+    {
+      "id": "electricity_invoices-21",
+      "topic": "electricity consumption",
+      "time_qualifier": "1.7.2025 - 31.7.2025",
+      "summary": "Reported electricity consumption is 9 046,59 kWh.",
+      "quote": "Sähköenergia 9 046,59 kWh",
+      "source": {
+        "file": "B_Lasku_2025-07.pdf",
+        "locator": "page 2"
+      },
+      "source_class": "primary",
+      "confidence": "high"
+    },
+    {
+      "id": "electricity_invoices-22",
+      "topic": "invoice total",
+      "time_qualifier": "1.7.2025 - 31.7.2025",
+      "summary": "The amount payable is 693,32 EUR.",
+      "quote": "Maksettava yhteensä 693,32 EUR",
+      "source": {
+        "file": "B_Lasku_2025-07.pdf",
+        "locator": "page 1"
+      },
+      "source_class": "primary",
+      "confidence": "high"
+    },
+    {
+      "id": "electricity_invoices-23",
+      "topic": "billing period",
+      "time_qualifier": "1.9.2025 - 30.9.2025",
+      "summary": "The billing period is 1.9.2025 - 30.9.2025.",
+      "quote": "Laskutuskausi 1.9.2025 - 30.9.2025",
+      "source": {
+        "file": "B_Lasku_2025-09.pdf",
+        "locator": "page 1"
+      },
+      "source_class": "primary",
+      "confidence": "high"
+    },
+    {
+      "id": "electricity_invoices-24",
+      "topic": "electricity consumption",
+      "time_qualifier": "1.9.2025 - 30.9.2025",
+      "summary": "Reported electricity consumption is 10 164,99 kWh.",
+      "quote": "Sähköenergia 10 164,99 kWh",
+      "source": {
+        "file": "B_Lasku_2025-09.pdf",
+        "locator": "page 2"
+      },
+      "source_class": "primary",
+      "confidence": "high"
+    },
+    {
+      "id": "electricity_invoices-25",
+      "topic": "invoice total",
+      "time_qualifier": "1.9.2025 - 30.9.2025",
+      "summary": "The amount payable is 969,25 EUR.",
+      "quote": "Maksettava yhteensä 969,25 EUR",
+      "source": {
+        "file": "B_Lasku_2025-09.pdf",
+        "locator": "page 1"
+      },
+      "source_class": "primary",
+      "confidence": "high"
+    },
+    {
+      "id": "electricity_invoices-26",
+      "topic": "billing period",
+      "time_qualifier": "1.10.2025 - 31.10.2025",
+      "summary": "The billing period is 1.10.2025 - 31.10.2025.",
+      "quote": "Laskutuskausi 1.10.2025 - 31.10.2025",
+      "source": {
+        "file": "B_Lasku_2025-10.pdf",
+        "locator": "page 1"
+      },
+      "source_class": "primary",
+      "confidence": "high"
+    },
+    {
+      "id": "electricity_invoices-27",
+      "topic": "electricity consumption",
+      "time_qualifier": "1.10.2025 - 31.10.2025",
+      "summary": "Reported electricity consumption is 11 622,97 kWh.",
+      "quote": "Sähköenergia 11 622,97 kWh",
+      "source": {
+        "file": "B_Lasku_2025-10.pdf",
+        "locator": "page 2"
+      },
+      "source_class": "primary",
+      "confidence": "high"
+    },
+    {
+      "id": "electricity_invoices-28",
+      "topic": "invoice total",
+      "time_qualifier": "1.10.2025 - 31.10.2025",
+      "summary": "The amount payable is 1 244,01 EUR.",
+      "quote": "Maksettava yhteensä 1 244,01 EUR",
+      "source": {
+        "file": "B_Lasku_2025-10.pdf",
+        "locator": "page 1"
+      },
+      "source_class": "primary",
+      "confidence": "high"
+    },
+    {
+      "id": "electricity_invoices-29",
+      "topic": "billing period",
+      "time_qualifier": "1.11.2025 - 30.11.2025",
+      "summary": "The billing period is 1.11.2025 - 30.11.2025.",
+      "quote": "Laskutuskausi 1.11.2025 - 30.11.2025",
+      "source": {
+        "file": "B_Lasku_2025-11.pdf",
+        "locator": "page 1"
+      },
+      "source_class": "primary",
+      "confidence": "high"
+    },
+    {
+      "id": "electricity_invoices-30",
+      "topic": "electricity consumption",
+      "time_qualifier": "1.11.2025 - 30.11.2025",
+      "summary": "Reported electricity consumption is 13 144,31 kWh.",
+      "quote": "Sähköenergia 13 144,31 kWh",
+      "source": {
+        "file": "B_Lasku_2025-11.pdf",
+        "locator": "page 2"
+      },
+      "source_class": "primary",
+      "confidence": "high"
+    },
+    {
+      "id": "electricity_invoices-31",
+      "topic": "invoice total",
+      "time_qualifier": "1.11.2025 - 30.11.2025",
+      "summary": "The amount payable is 1 596,23 EUR.",
+      "quote": "Maksettava yhteensä 1 596,23 EUR",
+      "source": {
+        "file": "B_Lasku_2025-11.pdf",
+        "locator": "page 1"
+      },
+      "source_class": "primary",
+      "confidence": "high"
+    },
+    {
+      "id": "electricity_invoices-32",
+      "topic": "billing period",
+      "time_qualifier": "1.12.2025 - 31.12.2025",
+      "summary": "The billing period is 1.12.2025 - 31.12.2025.",
+      "quote": "Laskutuskausi 1.12.2025 - 31.12.2025",
+      "source": {
+        "file": "B_Lasku_2025-12.pdf",
+        "locator": "page 1"
+      },
+      "source_class": "primary",
+      "confidence": "high"
+    },
+    {
+      "id": "electricity_invoices-33",
+      "topic": "electricity consumption",
+      "time_qualifier": "1.12.2025 - 31.12.2025",
+      "summary": "Reported electricity consumption is 13 500,34 kWh.",
+      "quote": "Sähköenergia 13 500,34 kWh",
+      "source": {
+        "file": "B_Lasku_2025-12.pdf",
+        "locator": "page 2"
+      },
+      "source_class": "primary",
+      "confidence": "high"
+    },
+    {
+      "id": "electricity_invoices-34",
+      "topic": "invoice total",
+      "time_qualifier": "1.12.2025 - 31.12.2025",
+      "summary": "The amount payable is 1 809,51 EUR.",
+      "quote": "Maksettava yhteensä 1 809,51 EUR",
+      "source": {
+        "file": "B_Lasku_2025-12.pdf",
+        "locator": "page 1"
+      },
+      "source_class": "primary",
+      "confidence": "high"
+    }
+  ],
+  "missing": [],
+  "conflicts": []
+}

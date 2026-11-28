@@ -14,6 +14,7 @@ page and quote it came from, checked by code, approved by a person. Built on Lin
 - Scope until the whole path works end to end: electricity invoices (text PDFs), two sites, one year.
 - MIT licence. Code adapted from Lingonberry keeps its header naming the source and copyright holder.
 - Avoid GPL/AGPL code and non-commercial (NC) data.
+- Hosted GAIK demo: synthetic files only. Curator output kept in data/gaik_curator/ is from synthetic invoices.
 
 ## Stack and commands
 - Python 3.12, uv: `uv sync`, `uv run pytest`, `uv run python src/check_ledger.py`
@@ -28,3 +29,4 @@ page and quote it came from, checked by code, approved by a person. Built on Lin
 - src/checks.py   code checks that set flags and status
 - src/check_ledger.py  CLI that runs the checks and prints a summary
 - src/openai_client.py  structured OpenAI call, raw responses saved (adapted from Lingonberry's gemini.py)
+- docs/gaik-curator-evaluation.md  how the GAIK Knowledge Curator was tested and what it found
