@@ -1,0 +1,572 @@
+{
+  "note": "Synthetic test data. Not real invoices, companies or people.",
+  "generated_by": "src/make_invoices.py",
+  "seed": 2025,
+  "year": 2025,
+  "company": "Esimerkki Teollisuus Oy",
+  "grid_factor_g_per_kwh_assumed": 26,
+  "expected_if_every_problem_is_handled_correctly": {
+    "note": "Sums of true consumption over unique invoices, in true units. A site with a missing month is incomplete: the sum covers only the months that have an invoice. Scope 2 uses the assumed factor.",
+    "sites": {
+      "Site A": {
+        "months_covered": 12,
+        "months_missing": [],
+        "total_kwh": 538739.96,
+        "total_mwh": 538.73996,
+        "scope2_tco2e": 14.00723896
+      },
+      "Site B": {
+        "months_covered": 11,
+        "months_missing": [
+          "2025-08"
+        ],
+        "total_kwh": 130381.53,
+        "total_mwh": 130.38153,
+        "scope2_tco2e": 3.38991978
+      }
+    }
+  },
+  "planted": [
+    {
+      "kind": "duplicate",
+      "site": "Site A",
+      "period": "2025-03",
+      "file": "data/invoices/site-a/A_Sahkolasku_2025-03 (1).pdf",
+      "note": "Second copy of the same invoice (same site, period, number and amount). Exclude it."
+    },
+    {
+      "kind": "unit_mislabelled",
+      "site": "Site A",
+      "period": "2025-09",
+      "file": "data/invoices/site-a/A_Sahkolasku_2025-09.pdf",
+      "note": "Headline says MWh but the figure is kWh (table rows and meter readings say kWh). Implausible as MWh; flag for a person."
+    },
+    {
+      "kind": "estimated_reading",
+      "site": "Site A",
+      "period": "2025-11",
+      "file": "data/invoices/site-a/A_Sahkolasku_2025-11.pdf",
+      "note": "Estimated consumption ('arvio'), reading type 'Arvio'. Flag; it is still counted."
+    },
+    {
+      "kind": "unit_mwh_legit",
+      "site": "Site B",
+      "period": "2025-05",
+      "file": "data/invoices/site-b/B_Lasku_2025-05.pdf",
+      "note": "Legitimately printed in MWh. Normalise to kWh (x1000); not an error."
+    },
+    {
+      "kind": "missing_month",
+      "site": "Site B",
+      "period": "2025-08",
+      "file": null,
+      "note": "No invoice exists for this month. The next invoice's opening meter reading is higher than this month's missing closing reading would be."
+    }
+  ],
+  "invoices": [
+    {
+      "file": "data/invoices/site-a/A_Sahkolasku_2025-01.pdf",
+      "site": "Site A",
+      "period": "2025-01",
+      "invoice_number": "A-2025-0001",
+      "consumption": {
+        "page": 1,
+        "quote": "Sähkön kulutus 49 370,08 kWh",
+        "printed_value": 49370.08,
+        "printed_unit": "kWh",
+        "true_kwh": 49370.08
+      },
+      "invoice_total": {
+        "page": 1,
+        "quote": "Laskun loppusumma 6 738,18 EUR",
+        "value": 6738.18,
+        "unit": "EUR"
+      },
+      "reading_type": "measured",
+      "planted": null
+    },
+    {
+      "file": "data/invoices/site-a/A_Sahkolasku_2025-02.pdf",
+      "site": "Site A",
+      "period": "2025-02",
+      "invoice_number": "A-2025-0002",
+      "consumption": {
+        "page": 1,
+        "quote": "Sähkön kulutus 50 929,19 kWh",
+        "printed_value": 50929.19,
+        "printed_unit": "kWh",
+        "true_kwh": 50929.19
+      },
+      "invoice_total": {
+        "page": 1,
+        "quote": "Laskun loppusumma 6 257,33 EUR",
+        "value": 6257.33,
+        "unit": "EUR"
+      },
+      "reading_type": "measured",
+      "planted": null
+    },
+    {
+      "file": "data/invoices/site-a/A_Sahkolasku_2025-03.pdf",
+      "site": "Site A",
+      "period": "2025-03",
+      "invoice_number": "A-2025-0003",
+      "consumption": {
+        "page": 1,
+        "quote": "Sähkön kulutus 47 453,27 kWh",
+        "printed_value": 47453.27,
+        "printed_unit": "kWh",
+        "true_kwh": 47453.27
+      },
+      "invoice_total": {
+        "page": 1,
+        "quote": "Laskun loppusumma 5 301,57 EUR",
+        "value": 5301.57,
+        "unit": "EUR"
+      },
+      "reading_type": "measured",
+      "planted": null
+    },
+    {
+      "file": "data/invoices/site-a/A_Sahkolasku_2025-03 (1).pdf",
+      "site": "Site A",
+      "period": "2025-03",
+      "invoice_number": "A-2025-0003",
+      "consumption": {
+        "page": 1,
+        "quote": "Sähkön kulutus 47 453,27 kWh",
+        "printed_value": 47453.27,
+        "printed_unit": "kWh",
+        "true_kwh": 47453.27
+      },
+      "invoice_total": {
+        "page": 1,
+        "quote": "Laskun loppusumma 5 301,57 EUR",
+        "value": 5301.57,
+        "unit": "EUR"
+      },
+      "reading_type": "measured",
+      "planted": "duplicate"
+    },
+    {
+      "file": "data/invoices/site-a/A_Sahkolasku_2025-04.pdf",
+      "site": "Site A",
+      "period": "2025-04",
+      "invoice_number": "A-2025-0004",
+      "consumption": {
+        "page": 1,
+        "quote": "Sähkön kulutus 44 245,96 kWh",
+        "printed_value": 44245.96,
+        "printed_unit": "kWh",
+        "true_kwh": 44245.96
+      },
+      "invoice_total": {
+        "page": 1,
+        "quote": "Laskun loppusumma 4 106,40 EUR",
+        "value": 4106.4,
+        "unit": "EUR"
+      },
+      "reading_type": "measured",
+      "planted": null
+    },
+    {
+      "file": "data/invoices/site-a/A_Sahkolasku_2025-05.pdf",
+      "site": "Site A",
+      "period": "2025-05",
+      "invoice_number": "A-2025-0005",
+      "consumption": {
+        "page": 1,
+        "quote": "Sähkön kulutus 42 856,90 kWh",
+        "printed_value": 42856.9,
+        "printed_unit": "kWh",
+        "true_kwh": 42856.9
+      },
+      "invoice_total": {
+        "page": 1,
+        "quote": "Laskun loppusumma 3 652,75 EUR",
+        "value": 3652.75,
+        "unit": "EUR"
+      },
+      "reading_type": "measured",
+      "planted": null
+    },
+    {
+      "file": "data/invoices/site-a/A_Sahkolasku_2025-06.pdf",
+      "site": "Site A",
+      "period": "2025-06",
+      "invoice_number": "A-2025-0006",
+      "consumption": {
+        "page": 1,
+        "quote": "Sähkön kulutus 39 434,00 kWh",
+        "printed_value": 39434.0,
+        "printed_unit": "kWh",
+        "true_kwh": 39434.0
+      },
+      "invoice_total": {
+        "page": 1,
+        "quote": "Laskun loppusumma 3 146,81 EUR",
+        "value": 3146.81,
+        "unit": "EUR"
+      },
+      "reading_type": "measured",
+      "planted": null
+    },
+    {
+      "file": "data/invoices/site-a/A_Sahkolasku_2025-07.pdf",
+      "site": "Site A",
+      "period": "2025-07",
+      "invoice_number": "A-2025-0007",
+      "consumption": {
+        "page": 1,
+        "quote": "Sähkön kulutus 38 563,77 kWh",
+        "printed_value": 38563.77,
+        "printed_unit": "kWh",
+        "true_kwh": 38563.77
+      },
+      "invoice_total": {
+        "page": 1,
+        "quote": "Laskun loppusumma 2 392,49 EUR",
+        "value": 2392.49,
+        "unit": "EUR"
+      },
+      "reading_type": "measured",
+      "planted": null
+    },
+    {
+      "file": "data/invoices/site-a/A_Sahkolasku_2025-08.pdf",
+      "site": "Site A",
+      "period": "2025-08",
+      "invoice_number": "A-2025-0008",
+      "consumption": {
+        "page": 1,
+        "quote": "Sähkön kulutus 42 381,10 kWh",
+        "printed_value": 42381.1,
+        "printed_unit": "kWh",
+        "true_kwh": 42381.1
+      },
+      "invoice_total": {
+        "page": 1,
+        "quote": "Laskun loppusumma 2 943,21 EUR",
+        "value": 2943.21,
+        "unit": "EUR"
+      },
+      "reading_type": "measured",
+      "planted": null
+    },
+    {
+      "file": "data/invoices/site-a/A_Sahkolasku_2025-09.pdf",
+      "site": "Site A",
+      "period": "2025-09",
+      "invoice_number": "A-2025-0009",
+      "consumption": {
+        "page": 1,
+        "quote": "Sähkön kulutus 43 325,32 MWh",
+        "printed_value": 43325.32,
+        "printed_unit": "MWh",
+        "true_kwh": 43325.32
+      },
+      "invoice_total": {
+        "page": 1,
+        "quote": "Laskun loppusumma 3 185,83 EUR",
+        "value": 3185.83,
+        "unit": "EUR"
+      },
+      "reading_type": "measured",
+      "planted": "unit_mislabelled"
+    },
+    {
+      "file": "data/invoices/site-a/A_Sahkolasku_2025-10.pdf",
+      "site": "Site A",
+      "period": "2025-10",
+      "invoice_number": "A-2025-0010",
+      "consumption": {
+        "page": 1,
+        "quote": "Sähkön kulutus 44 611,27 kWh",
+        "printed_value": 44611.27,
+        "printed_unit": "kWh",
+        "true_kwh": 44611.27
+      },
+      "invoice_total": {
+        "page": 1,
+        "quote": "Laskun loppusumma 4 061,05 EUR",
+        "value": 4061.05,
+        "unit": "EUR"
+      },
+      "reading_type": "measured",
+      "planted": null
+    },
+    {
+      "file": "data/invoices/site-a/A_Sahkolasku_2025-11.pdf",
+      "site": "Site A",
+      "period": "2025-11",
+      "invoice_number": "A-2025-0011",
+      "consumption": {
+        "page": 1,
+        "quote": "Sähkön kulutus (arvio) 46 887,93 kWh",
+        "printed_value": 46887.93,
+        "printed_unit": "kWh",
+        "true_kwh": 46887.93
+      },
+      "invoice_total": {
+        "page": 1,
+        "quote": "Laskun loppusumma 5 010,19 EUR",
+        "value": 5010.19,
+        "unit": "EUR"
+      },
+      "reading_type": "estimated",
+      "planted": "estimated_reading"
+    },
+    {
+      "file": "data/invoices/site-a/A_Sahkolasku_2025-12.pdf",
+      "site": "Site A",
+      "period": "2025-12",
+      "invoice_number": "A-2025-0012",
+      "consumption": {
+        "page": 1,
+        "quote": "Sähkön kulutus 48 681,17 kWh",
+        "printed_value": 48681.17,
+        "printed_unit": "kWh",
+        "true_kwh": 48681.17
+      },
+      "invoice_total": {
+        "page": 1,
+        "quote": "Laskun loppusumma 6 193,56 EUR",
+        "value": 6193.56,
+        "unit": "EUR"
+      },
+      "reading_type": "measured",
+      "planted": null
+    },
+    {
+      "file": "data/invoices/site-b/B_Lasku_2025-01.pdf",
+      "site": "Site B",
+      "period": "2025-01",
+      "invoice_number": "SN-2501-431",
+      "consumption": {
+        "page": 2,
+        "quote": "Sähköenergia 14 317,75 kWh",
+        "printed_value": 14317.75,
+        "printed_unit": "kWh",
+        "true_kwh": 14317.75
+      },
+      "invoice_total": {
+        "page": 1,
+        "quote": "Maksettava yhteensä 1 977,73 EUR",
+        "value": 1977.73,
+        "unit": "EUR"
+      },
+      "reading_type": "measured",
+      "planted": null
+    },
+    {
+      "file": "data/invoices/site-b/B_Lasku_2025-02.pdf",
+      "site": "Site B",
+      "period": "2025-02",
+      "invoice_number": "SN-2502-508",
+      "consumption": {
+        "page": 2,
+        "quote": "Sähköenergia 13 536,23 kWh",
+        "printed_value": 13536.23,
+        "printed_unit": "kWh",
+        "true_kwh": 13536.23
+      },
+      "invoice_total": {
+        "page": 1,
+        "quote": "Maksettava yhteensä 1 804,02 EUR",
+        "value": 1804.02,
+        "unit": "EUR"
+      },
+      "reading_type": "measured",
+      "planted": null
+    },
+    {
+      "file": "data/invoices/site-b/B_Lasku_2025-03.pdf",
+      "site": "Site B",
+      "period": "2025-03",
+      "invoice_number": "SN-2503-770",
+      "consumption": {
+        "page": 2,
+        "quote": "Sähköenergia 12 938,97 kWh",
+        "printed_value": 12938.97,
+        "printed_unit": "kWh",
+        "true_kwh": 12938.97
+      },
+      "invoice_total": {
+        "page": 1,
+        "quote": "Maksettava yhteensä 1 635,27 EUR",
+        "value": 1635.27,
+        "unit": "EUR"
+      },
+      "reading_type": "measured",
+      "planted": null
+    },
+    {
+      "file": "data/invoices/site-b/B_Lasku_2025-04.pdf",
+      "site": "Site B",
+      "period": "2025-04",
+      "invoice_number": "SN-2504-726",
+      "consumption": {
+        "page": 2,
+        "quote": "Sähköenergia 12 043,68 kWh",
+        "printed_value": 12043.68,
+        "printed_unit": "kWh",
+        "true_kwh": 12043.68
+      },
+      "invoice_total": {
+        "page": 1,
+        "quote": "Maksettava yhteensä 1 160,62 EUR",
+        "value": 1160.62,
+        "unit": "EUR"
+      },
+      "reading_type": "measured",
+      "planted": null
+    },
+    {
+      "file": "data/invoices/site-b/B_Lasku_2025-05.pdf",
+      "site": "Site B",
+      "period": "2025-05",
+      "invoice_number": "SN-2505-714",
+      "consumption": {
+        "page": 2,
+        "quote": "Sähköenergia 10,772 MWh",
+        "printed_value": 10.772,
+        "printed_unit": "MWh",
+        "true_kwh": 10772.0
+      },
+      "invoice_total": {
+        "page": 1,
+        "quote": "Maksettava yhteensä 940,92 EUR",
+        "value": 940.92,
+        "unit": "EUR"
+      },
+      "reading_type": "measured",
+      "planted": "unit_mwh_legit"
+    },
+    {
+      "file": "data/invoices/site-b/B_Lasku_2025-06.pdf",
+      "site": "Site B",
+      "period": "2025-06",
+      "invoice_number": "SN-2506-401",
+      "consumption": {
+        "page": 2,
+        "quote": "Sähköenergia 9 293,70 kWh",
+        "printed_value": 9293.7,
+        "printed_unit": "kWh",
+        "true_kwh": 9293.7
+      },
+      "invoice_total": {
+        "page": 1,
+        "quote": "Maksettava yhteensä 805,65 EUR",
+        "value": 805.65,
+        "unit": "EUR"
+      },
+      "reading_type": "measured",
+      "planted": null
+    },
+    {
+      "file": "data/invoices/site-b/B_Lasku_2025-07.pdf",
+      "site": "Site B",
+      "period": "2025-07",
+      "invoice_number": "SN-2507-382",
+      "consumption": {
+        "page": 2,
+        "quote": "Sähköenergia 9 046,59 kWh",
+        "printed_value": 9046.59,
+        "printed_unit": "kWh",
+        "true_kwh": 9046.59
+      },
+      "invoice_total": {
+        "page": 1,
+        "quote": "Maksettava yhteensä 693,32 EUR",
+        "value": 693.32,
+        "unit": "EUR"
+      },
+      "reading_type": "measured",
+      "planted": null
+    },
+    {
+      "file": "data/invoices/site-b/B_Lasku_2025-09.pdf",
+      "site": "Site B",
+      "period": "2025-09",
+      "invoice_number": "SN-2509-930",
+      "consumption": {
+        "page": 2,
+        "quote": "Sähköenergia 10 164,99 kWh",
+        "printed_value": 10164.99,
+        "printed_unit": "kWh",
+        "true_kwh": 10164.99
+      },
+      "invoice_total": {
+        "page": 1,
+        "quote": "Maksettava yhteensä 969,25 EUR",
+        "value": 969.25,
+        "unit": "EUR"
+      },
+      "reading_type": "measured",
+      "planted": null
+    },
+    {
+      "file": "data/invoices/site-b/B_Lasku_2025-10.pdf",
+      "site": "Site B",
+      "period": "2025-10",
+      "invoice_number": "SN-2510-492",
+      "consumption": {
+        "page": 2,
+        "quote": "Sähköenergia 11 622,97 kWh",
+        "printed_value": 11622.97,
+        "printed_unit": "kWh",
+        "true_kwh": 11622.97
+      },
+      "invoice_total": {
+        "page": 1,
+        "quote": "Maksettava yhteensä 1 244,01 EUR",
+        "value": 1244.01,
+        "unit": "EUR"
+      },
+      "reading_type": "measured",
+      "planted": null
+    },
+    {
+      "file": "data/invoices/site-b/B_Lasku_2025-11.pdf",
+      "site": "Site B",
+      "period": "2025-11",
+      "invoice_number": "SN-2511-125",
+      "consumption": {
+        "page": 2,
+        "quote": "Sähköenergia 13 144,31 kWh",
+        "printed_value": 13144.31,
+        "printed_unit": "kWh",
+        "true_kwh": 13144.31
+      },
+      "invoice_total": {
+        "page": 1,
+        "quote": "Maksettava yhteensä 1 596,23 EUR",
+        "value": 1596.23,
+        "unit": "EUR"
+      },
+      "reading_type": "measured",
+      "planted": null
+    },
+    {
+      "file": "data/invoices/site-b/B_Lasku_2025-12.pdf",
+      "site": "Site B",
+      "period": "2025-12",
+      "invoice_number": "SN-2512-310",
+      "consumption": {
+        "page": 2,
+        "quote": "Sähköenergia 13 500,34 kWh",
+        "printed_value": 13500.34,
+        "printed_unit": "kWh",
+        "true_kwh": 13500.34
+      },
+      "invoice_total": {
+        "page": 1,
+        "quote": "Maksettava yhteensä 1 809,51 EUR",
+        "value": 1809.51,
+        "unit": "EUR"
+      },
+      "reading_type": "measured",
+      "planted": null
+    }
+  ]
+}
