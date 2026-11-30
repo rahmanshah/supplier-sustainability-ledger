@@ -15,6 +15,7 @@ REF = "https://example.org/factor.pdf"
 
 
 def month(site, m, value, unit="kWh", file=None, **kw):
+    kw.setdefault("status", "code-checked")      # the code found nothing to flag; "open" means flagged or unchecked
     return fact(site=site, period=f"2025-{m:02d}", value=value, unit=unit, source_file=file or f"{site[-1]}-{m:02d}.pdf",
                 quote=f"Sähkön kulutus {value} {unit}", **kw)
 
@@ -23,15 +24,31 @@ def year(site="Site A", skip=(), value=1000.0):
     return [month(site, m, value + m) for m in range(1, 13) if m not in skip]
 
 
+def settle(con, base):
+    """What compute_totals.py and the review screen do: check the figures, count those that may count, check again."""
+    checks.run_checks(con, base)
+    ledger.rebuild_computed(con, totals.build_totals(ledger.all_claims(con)))
+    checks.run_checks(con, base)
+
+
 def factor(value=26.0):
     return totals.factor_claim("2025", value, REF, "test factor")
 
 
 # --- which claim counts ----------------------------------------------------------------------------------
 
-def test_one_claim_per_month_counts_even_when_open():
+def test_a_clean_claim_counts_and_a_flagged_or_unchecked_one_waits_for_a_person():
     chosen, unresolved = totals.choose(year())
     assert len(chosen) == 12 and unresolved == {}
+    cs = year()
+    cs[2] = month("Site A", 3, 1003.0, status="open")                    # flagged (or not checked yet)
+    chosen, unresolved = totals.choose(cs)
+    assert ("Site A", "2025-03") not in chosen and len(chosen) == 11
+    assert "open" in unresolved[("Site A", "2025-03")] and "no person has approved" in unresolved[("Site A", "2025-03")]
+    cs[2] = cs[2].model_copy(update={"status": "person-approved"})       # a person decides: it counts
+    assert ("Site A", "2025-03") in totals.choose(cs)[0]
+    cs[2] = cs[2].model_copy(update={"status": "judge-approved"})        # checked and judged: it counts
+    assert ("Site A", "2025-03") in totals.choose(cs)[0]
 
 
 def test_two_claims_for_a_month_are_unresolved_until_exactly_one_is_approved():
@@ -113,6 +130,21 @@ def test_rebuild_adds_keeps_unchanged_and_replaces_changed_totals(con):
     assert ledger.edit_log(con, t1.id) == []
 
 
+def test_rebuild_replaces_a_total_when_a_person_corrects_the_value_of_one_of_its_inputs(con):
+    cs = year(value=1000.0)
+    ledger.insert(con, cs + [factor()])
+    ledger.rebuild_computed(con, totals.build_totals(ledger.all_claims(con)))
+    t1, s1 = [next(c for c in ledger.all_claims(con) if c.quantity == q) for q in ("total_energy", "scope2_location_based")]
+    ledger.approve(con, t1.id, "test", "accepted")
+    ledger.edit(con, cs[5].id, {"value": 2000.0}, "test", "the invoice says 2000")   # same claim ids, new figure
+    added, removed = ledger.rebuild_computed(con, totals.build_totals(ledger.all_claims(con)))
+    assert (added, removed) == (2, 2)                                              # total and Scope 2 both rebuilt
+    t2 = next(c for c in ledger.all_claims(con) if c.quantity == "total_energy")
+    assert t2.value == pytest.approx(t1.value + (2000.0 - cs[5].value) / 1000) and t2.status == "open"
+    assert ledger.edit_log(con, t1.id) == [] or t2.id == t1.id                     # the approval of the old figure is gone
+    assert ledger.rebuild_computed(con, totals.build_totals(ledger.all_claims(con))) == (0, 0)   # and now it is stable
+
+
 def test_checks_keep_a_total_open_while_an_input_is_open_and_release_it_when_all_are_fine(con, tmp_path):
     from conftest import make_pdf
     for m in range(1, 13):
@@ -120,11 +152,29 @@ def test_checks_keep_a_total_open_while_an_input_is_open_and_release_it_when_all
     cs = [fact(site="Site A", period=f"2025-{m:02d}", value=1000.0 + m, source_file=f"A-{m:02d}.pdf", page=1,
                quote=f"Sähkön kulutus {1000.0 + m} kWh") for m in range(1, 13)]
     ledger.insert(con, cs + [factor()])
-    ledger.rebuild_computed(con, totals.build_totals(ledger.all_claims(con)))
-    checks.run_checks(con, tmp_path)
+    settle(con, tmp_path)
     by_q = {c.quantity: c for c in ledger.all_claims(con) if c.type == "computed"}
     assert by_q["total_energy"].status == "code-checked" and by_q["scope2_location_based"].status == "code-checked"
     assert by_q["total_energy"].flags == []
+
+
+def test_figures_that_fail_their_checks_are_not_counted_and_so_there_is_no_total(con, tmp_path):
+    from conftest import make_pdf
+    for m in range(1, 13):
+        make_pdf(tmp_path / f"A-{m:02d}.pdf", [[f"Sähkön kulutus {1000.0 + m} kWh"]])
+    cs = [fact(site="Site A", period=f"2025-{m:02d}", value=1000.0 + m, source_file=f"A-{m:02d}.pdf", page=1,
+               quote=f"Sähkön kulutus {1000.0 + m} kWh") for m in range(1, 13)]
+    cs[5] = fact(site="Site A", period="2025-06", value=1006.0, source_file="A-06.pdf", page=1,
+                 quote="Sähkön kulutus 9999,0 kWh")                       # a quote that is not on the page
+    ledger.insert(con, cs + [factor()])
+    settle(con, tmp_path)
+    t = next(c for c in ledger.all_claims(con) if c.type == "computed" and c.quantity == "total_energy")
+    assert len(t.inputs) == 11 and "month_unresolved" in [f.code for f in t.flags] and t.status == "open"
+    bad = next(c for c in ledger.all_claims(con) if c.type == "fact" and c.period == "2025-06")
+    ledger.approve(con, bad.id, "test", "checked by hand against the invoice")
+    settle(con, tmp_path)
+    t = next(c for c in ledger.all_claims(con) if c.type == "computed" and c.quantity == "total_energy")
+    assert len(t.inputs) == 12 and t.flags == []
 
 
 def test_a_total_over_eleven_months_stays_open_and_so_does_its_scope2(con, tmp_path):
@@ -171,15 +221,15 @@ def test_after_a_person_resolves_the_flagged_figures_the_totals_match_the_answer
     ledger.insert(con, [totals.factor_claim("2025", 26.0, REF, "test factor")])
 
     def run():
-        ledger.rebuild_computed(con, totals.build_totals(ledger.all_claims(con)))
-        checks.run_checks(con, ROOT)
+        settle(con, ROOT)
         return {(c.site, c.quantity): c for c in ledger.all_claims(con) if c.type == "computed"}
 
     before = run()
-    # nothing is guessed: Mar (duplicate) and Sep (two units) are not counted, Nov is open, Aug is missing
+    # nothing flagged is counted: Mar (duplicate), Sep (two units) and Nov (estimated) wait for a person; Aug is missing
     a = before[("Site A", "total_energy")]
-    assert a.status == "open" and len(a.inputs) == 10
-    assert {f.code for f in a.flags} == {"input_open", "month_unresolved"}
+    assert a.status == "open" and len(a.inputs) == 9
+    assert {f.code for f in a.flags} == {"month_unresolved"}
+    assert a.value == pytest.approx(401.07344, abs=1e-5)      # what the GAIK Wizard's own checks also gave before any decision
     assert {f.code for f in before[("Site B", "total_energy")].flags} == {"month_missing"}
 
     # a person decides: count the first March invoice, correct the Sep headline unit, accept the Nov estimate

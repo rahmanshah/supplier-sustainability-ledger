@@ -9,10 +9,11 @@ A model never adds numbers here. Two kinds of computed claim are built:
 
 Which claim counts for a month (choose):
   - exactly one person-approved claim for that site and month: it counts;
-  - otherwise exactly one claim for the month: it counts (it may still be open: then the total stays open,
-    because a computed claim is never better than its inputs);
-  - otherwise the month is unresolved and is NOT counted: there are several claims (a duplicate invoice, or the
-    same invoice stating two units) and no person has approved exactly one. Ambiguity goes to a person.
+  - otherwise exactly one claim for the month and the code found nothing to flag in it (status code-checked or
+    better): it counts;
+  - otherwise the month is unresolved and is NOT counted: the month's one claim has flags (or has not been checked
+    yet), or there are several claims (a duplicate invoice, or the same invoice stating two units), and no person
+    has approved exactly one. A flagged figure waits for a person.
 A claim that is not chosen stays in the ledger, flagged, and is simply not counted.
 
 The totals are flagged when they are not for twelve counted months, so a total over 11 months is never mistaken
@@ -45,8 +46,10 @@ def choose(claims: list[Claim]) -> tuple[dict[tuple[str, str], Claim], dict[tupl
             chosen[key] = approved[0]
         elif len(approved) > 1:
             unresolved[key] = f"{len(approved)} claims are person-approved; exactly one may count"
-        elif len(cands) == 1:
+        elif len(cands) == 1 and cands[0].status != "open":
             chosen[key] = cands[0]
+        elif len(cands) == 1:
+            unresolved[key] = "its one claim is open (flagged, or not checked yet) and no person has approved it"
         else:
             unresolved[key] = f"{len(cands)} claims and none is person-approved"
     return chosen, unresolved
@@ -101,7 +104,7 @@ def total_flags(claims: list[Claim]) -> dict[str, list[Flag]]:
             flags.append(Flag(code="month_missing", detail=f"no invoice figure for {', '.join(absent)}; "
                                                            f"the total covers {len(counted)} of 12 months"))
         if stuck:
-            flags.append(Flag(code="month_unresolved", detail="not counted until a person approves exactly one claim: "
+            flags.append(Flag(code="month_unresolved", detail="not counted until a person approves it (exactly one claim per month): "
                                                               + "; ".join(f"{p} ({why})" for p, why in sorted(stuck.items()))))
         if flags:
             out[c.id] = flags

@@ -45,6 +45,7 @@ def main() -> int:
             ledger.insert(con, [c])
             print(f"added factor {c.value} {c.unit} for {c.period}, reference: {c.source_file}")
 
+    checks.run_checks(con, args.base)   # first: whether a figure counts depends on its checked status
     claims = ledger.all_claims(con)
     added, removed = ledger.rebuild_computed(con, totals.build_totals(claims))
     checks.run_checks(con, args.base)

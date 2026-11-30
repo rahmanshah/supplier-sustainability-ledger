@@ -81,9 +81,10 @@ def test_computed_follows_its_inputs(con, tmp_path, invoice_pdf):
     scope2 = Claim.new(type="computed", method="computed", site="Site A", period="2026",
                        quantity="scope2_location_based", value=0.3, unit="tCO2e", inputs=[total_bad.id])
     setup(con, tmp_path, invoice_pdf, ok, bad, total_ok, total_bad, ghost, scope2)
-    # a "yearly" total built from one month is also flagged month_missing (see totals.total_flags); its inputs are fine
-    assert codes(con, total_ok.id) == ["month_missing"]
-    assert codes(con, total_bad.id) == ["input_open", "month_missing"]
+    # a "yearly" total built from one month is also flagged month_missing (see totals.total_flags); `bad` is flagged,
+    # so Site A's April is unresolved (not counted until a person approves it) and both Site A totals say so
+    assert codes(con, total_ok.id) == ["month_missing", "month_unresolved"]
+    assert codes(con, total_bad.id) == ["input_open", "month_missing", "month_unresolved"]
     assert codes(con, ghost.id) == ["input_missing"]
     assert codes(con, scope2.id) == ["input_open"]  # open propagates through a chain of computed claims
 
