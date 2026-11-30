@@ -67,9 +67,19 @@ The AAIF Community Helsinki hackathon (3 December 2026) has no prizes or judging
 | 23 Nov (before the event) | Repo set up. Claim record, SQLite ledger with edit log, quote-in-PDF check, value/unit-in-quote checks, computed-claim propagation, tests (adapted from Lingonberry, see below). |
 | 24–28 Nov (before the event) | Synthetic invoice generator (24 PDFs plus answer key). GAIK Knowledge Curator tried on the synthetic invoices through the hosted demo; results in docs/gaik-curator-evaluation.md. |
 | 28–30 Nov (before the event) | Curator adapter (load_curator.py), comparison with the answer key, domain checks: duplicate invoices, units that disagree within an invoice, estimated readings, implausible magnitude after unit normalisation, missing months. Yearly totals and location-based Scope 2 computed in code, with the grid emission factor as a labelled assumption with a source. |
+| 30 Nov (before the event) | Tried GAIK Solution Wizard V2 (hosted demo) on the same use case. It reached the same structure and, after corrections we asked for, matched ours (model reads, code checks and calculates, person approves); on one run over the 24 synthetic invoices its figures matched our answer key and its flags caught the planted faults. See [docs/gaik-wizard-trial.md](docs/gaik-wizard-trial.md). |
 | 3 Dec (on the day) | _to be filled in_ |
 
 All invoices in this repository are **synthetic**. Results on synthetic data are not real results.
+
+## What the GAIK Wizard trial showed
+
+Given this project's use case, GAIK Solution Wizard V2 reached the same structure, and after corrections we asked for (for example no year inferred from the invoice date, code steps shown as code and not AI, a rejected figure does not end the run, and a plausibility check) it matched ours: the model only copies, code checks and calculates, a person approves flagged figures, and every figure carries a page and quote.
+On one run over the 24 synthetic invoices, its figures matched our answer key on all 24 records, and its flags caught the planted faults (duplicate invoice, kWh labelled as MWh, estimated reading, missing month).
+What this repo adds: a saved claim ledger with history, approvals with a name and a reason, and totals that follow their inputs.
+Limits: it was one run on clean synthetic invoices, so it shows nothing about variance or real invoice layouts.
+The run used an unnamed Azure OpenAI deployment, not `gpt-6-luna`, and the Wizard's own generated documents had defaults that did not match its package.
+Details in [docs/gaik-wizard-trial.md](docs/gaik-wizard-trial.md); the Wizard's output, verbatim, in [docs/gaik-wizard-v2/wizard-output.txt](docs/gaik-wizard-v2/wizard-output.txt).
 
 ## Who should use this, and its limits
 

@@ -16,6 +16,7 @@ page and quote it came from, checked by code, approved by a person. Built on Lin
 - Avoid GPL/AGPL code and non-commercial (NC) data.
 - Hosted GAIK demo: synthetic files only. Curator output kept in data/gaik_curator/ is from synthetic invoices.
 - No model-written summaries are stored or shown next to figures: only value, unit, quote, file and page (the EU AI Act screening in docs/ai-act-screening/ turned on this).
+- Never run the hosted Wizard or any hosted GAIK tool with real invoices; synthetic data only.
 
 ## Stack and commands
 - Python 3.12, uv: `uv sync`, `uv run pytest`, `uv run python src/check_ledger.py`
@@ -36,3 +37,11 @@ page and quote it came from, checked by code, approved by a person. Built on Lin
 - src/compute_totals.py  CLI: factor assumption, totals, checks, printout
 - src/openai_client.py  structured OpenAI call, raw responses saved (adapted from Lingonberry's gemini.py)
 - docs/gaik-curator-evaluation.md  how the GAIK Knowledge Curator was tested and what it found
+- docs/gaik-wizard-trial.md  how GAIK Solution Wizard V2 was tried on the same use case and what it showed
+- docs/gaik-wizard-v2/  the Wizard's output, verbatim (README and five generated documents)
+
+## Open decisions and candidates (from the Wizard trial)
+- Counting rule: the Wizard leaves every flagged figure out of totals until a person decides; ours (totals.choose) counts a single flagged claim and leaves the total open. Proposed: a month counts when person-approved, or when its one claim has no flags. Status: decision pending, not implemented.
+- Site cross-check: add a check that every file of a site shows the same metering point ID (candidate, not this week).
+- Use GAIK extraction_eval (ExtractionEvaluator) in our evaluation (candidate).
+- GAIK Extractor (DataExtractor) as an alternative to Knowledge Curator for a fixed field set (candidate; interface is in docs/gaik-wizard-trial.md).
