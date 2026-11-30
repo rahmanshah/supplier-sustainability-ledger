@@ -15,6 +15,7 @@ page and quote it came from, checked by code, approved by a person. Built on Lin
 - MIT licence. Code adapted from Lingonberry keeps its header naming the source and copyright holder.
 - Avoid GPL/AGPL code and non-commercial (NC) data.
 - Hosted GAIK demo: synthetic files only. Curator output kept in data/gaik_curator/ is from synthetic invoices.
+- No model-written summaries are stored or shown next to figures: only value, unit, quote, file and page (the EU AI Act screening in docs/ai-act-screening/ turned on this).
 
 ## Stack and commands
 - Python 3.12, uv: `uv sync`, `uv run pytest`, `uv run python src/check_ledger.py`
@@ -28,5 +29,10 @@ page and quote it came from, checked by code, approved by a person. Built on Lin
 - src/numfmt.py   does a value appear in a quote (Finnish and English number formats)
 - src/checks.py   code checks that set flags and status
 - src/check_ledger.py  CLI that runs the checks and prints a summary
+- src/domain_checks.py  flags that need other claims, plus set-level findings
+- src/load_curator.py  GAIK Curator JSON to claims
+- src/compare_to_key.py  ledger vs the synthetic answer key
+- src/totals.py  yearly totals and Scope 2 as computed claims; which claim counts for a month
+- src/compute_totals.py  CLI: factor assumption, totals, checks, printout
 - src/openai_client.py  structured OpenAI call, raw responses saved (adapted from Lingonberry's gemini.py)
 - docs/gaik-curator-evaluation.md  how the GAIK Knowledge Curator was tested and what it found
