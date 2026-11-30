@@ -38,6 +38,8 @@ Counting rule: it leaves every flagged figure out of the total until a person de
 single flagged claim, with the total left open. The stricter rule follows the requirement "no flagged figure is reported
 without approval" more literally. Decision pending: adopt it (a month counts when person-approved, or when its one claim has no flags).
 
+Update (30 Nov, aaeb994): adopted. A month counts when person-approved, or when its one claim has no flags.
+
 This is one run on clean synthetic invoices, with a model we cannot name, so it shows nothing about variance, real layouts or
 the model chosen in the config.
 
