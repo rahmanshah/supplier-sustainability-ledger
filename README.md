@@ -4,15 +4,16 @@ An open-source tool that turns an SME's energy invoices into sustainability figu
 
 Large companies ask their suppliers for sustainability data. Tools exist to fill in the forms; this one produces the evidence-backed answers that go into them. Design principle: **LLMs read, rules decide.** A model extracts facts; code checks and computes; a claim ledger records the source, method and status of every figure; ambiguity goes to a person, never guessed.
 
-**Status: early build** (started 23 November 2026); it can load extracted figures into the ledger, run the code checks, compare with the synthetic answer key, and compute yearly totals and location-based Scope 2 in code; the review screen is not built yet. See "What was built when" below.
+**Status: early build** (started 23 November 2026). Works end to end on synthetic electricity invoices: load the extracted figures, check, compute totals, review, approve. See "What was built when" below.
 
-## What it will do (scope for the 3 December demo)
+## What it does (scope for the 3 December demo)
 
-- Read a year of **electricity** invoices (text PDFs) for two sites of a **fictional** company.
-- Store each invoice figure in the claim ledger with file, page, quote and status.
-- Catch, in code: a kWh/MWh mix-up, a missing month, a duplicate invoice, an estimated reading.
-- Compute total energy (MWh) per site and year, and location-based Scope 2 = MWh × grid emission factor (the factor is a labelled assumption with its source), in code.
-- A review screen: flagged figures beside their source, accept or edit, every edit logged; JSON export.
+- Reads a year of **electricity** invoices (text PDFs) for two sites of a **fictional** company. The model output comes from the GAIK Knowledge Curator and is loaded with `src/load_curator.py`; nothing the model says is trusted.
+- Stores each invoice figure in the claim ledger with file, page, quote and status.
+- Catches, in code: a kWh/MWh mix-up, a missing month, a duplicate invoice, an estimated reading.
+- Computes total electricity (MWh) per site and year, and location-based Scope 2 = MWh × grid emission factor (the factor is a labelled assumption with its source), in code. A month counts only if it is clean or a person approved it (see `src/totals.py`).
+- A review screen (Streamlit): totals on top, then pick a figure, check the evidence (quote and the PDF page with the line outlined), decide. Approve or correct with a reason; every decision is logged with name and time; the audit log downloads as CSV. Plain-word search over the figures (rule-based, no model). When nothing is left to decide, the figures for the year download as CSV.
+- Planned, not built: JSON export.
 
 Out of scope until that works end to end: district heating, fuel, water, waste, scanned PDFs, the EFRAG VSME Digital Template export.
 
@@ -38,18 +39,15 @@ A flag means "a person should look". Only a person's approval overrides a flag, 
 ```
 uv sync
 uv run pytest
-uv run python src/check_ledger.py [--base DIR] [--strict]
-```
-
-On the synthetic invoices:
-
-```
 uv run python src/load_curator.py data/gaik_curator/site_a.json --site "Site A"
 uv run python src/load_curator.py data/gaik_curator/site_b.json --site "Site B"
 uv run python src/check_ledger.py
 uv run python src/compare_to_key.py
 uv run python src/compute_totals.py --year 2025 --factor 26 --reference "https://www.fingrid.fi/globalassets/dokumentit/en/annual-report/2025/fingrid-oyj-sasb-en-2025.pdf" --note "Fingrid volume-weighted 2025 average of the real-time emission factor of electricity consumed in Finland (SASB IF-EU-110a.2). Stated as g CO2/kWh, not CO2e."
+uv run streamlit run src/app.py
 ```
+
+Everything here is synthetic. Running `load_curator.py` again on an existing ledger adds only figures not already in it.
 
 - `load_curator.py` loads the GAIK Curator's extracted figures for one site into the ledger as claims.
 - `check_ledger.py` runs the code checks and prints a summary of statuses and flags.
@@ -67,7 +65,10 @@ The AAIF Community Helsinki hackathon (3 December 2026) has no prizes or judging
 | 23 Nov (before the event) | Repo set up. Claim record, SQLite ledger with edit log, quote-in-PDF check, value/unit-in-quote checks, computed-claim propagation, tests (adapted from Lingonberry, see below). |
 | 24–28 Nov (before the event) | Synthetic invoice generator (24 PDFs plus answer key). GAIK Knowledge Curator tried on the synthetic invoices through the hosted demo; results in docs/gaik-curator-evaluation.md. |
 | 28–30 Nov (before the event) | Curator adapter (load_curator.py), comparison with the answer key, domain checks: duplicate invoices, units that disagree within an invoice, estimated readings, implausible magnitude after unit normalisation, missing months. Yearly totals and location-based Scope 2 computed in code, with the grid emission factor as a labelled assumption with a source. |
+| 30 Nov (before the event) | EU AI Act self-screening, preliminary and not legal advice; see [docs/ai-act-screening/](docs/ai-act-screening/). |
 | 30 Nov (before the event) | Tried GAIK Solution Wizard V2 (hosted demo) on the same use case. It reached the same structure and, after corrections we asked for, matched ours (model reads, code checks and calculates, person approves); on one run over the 24 synthetic invoices its figures matched our answer key and its flags caught the planted faults. See [docs/gaik-wizard-trial.md](docs/gaik-wizard-trial.md). |
+| 30 Nov (before the event) | Stricter counting rule: a month counts only when it is clean or a person approved it; a total is replaced when one of its inputs is corrected. |
+| 30 Nov (before the event) | Review screen (Streamlit) rebuilt to the Claude Design handoff: totals on top, then pick a figure, check the evidence, decide; every decision logged; audit log and figures as CSV. |
 | 3 Dec (on the day) | _to be filled in_ |
 
 All invoices in this repository are **synthetic**. Results on synthetic data are not real results.
