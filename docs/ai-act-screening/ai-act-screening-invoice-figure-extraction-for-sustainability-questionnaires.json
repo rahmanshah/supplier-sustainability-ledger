@@ -1,0 +1,362 @@
+{
+  "screened_on": "2026-11-30",
+  "summary": {
+    "outcome": "classified",
+    "risk_class": "limited",
+    "role": "provider",
+    "confidence": "high",
+    "mode": "planned",
+    "lifecycle_stage": "development",
+    "screened_use": "A planned open-source software tool that uses general-purpose AI models to extract electricity consumption and cost figures from company invoice PDFs, checks them with code, and presents each figure and its source for human approval before reporting in supplier sustainability questionnaires.",
+    "one_line": "The described use is within the Act's scope, has no identified prohibited or high-risk purpose, and generates short text summaries that may trigger transparency duties for AI-generated content.",
+    "flags": {
+      "art_6_3_exempt": false,
+      "transparency_duties": true
+    }
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "question": "Is it an AI system in scope of the Act?",
+      "status": "yes",
+      "answer": "Yes. It uses an AI model to infer invoice figures and is intended for use in Finland and the EU.",
+      "evidence": [
+        {
+          "source": "description",
+          "locator": "description",
+          "quote": "A tool that reads a small company's electricity invoices (text PDFs) with an AI model, extracts consumption and cost figures with their source quote, checks them with code, and has a person approve each figure before they are reported in a supplier sustainability questionnaire."
+        },
+        {
+          "source": "answer",
+          "locator": "Q12",
+          "quote": "Yes. I'm building it in Finland, and its intended users are small companies in Finland and the EU, so its output would be used in the EU."
+        }
+      ],
+      "citations": [
+        {
+          "ref": "Art. 3(1)"
+        },
+        {
+          "ref": "Art. 2(1)"
+        }
+      ],
+      "reasoning": "The tool uses an AI model to produce extracted figures, and its intended output will be used in the EU. The AI Act applies to covered systems and uses connected to the EU.",
+      "confidence": "high"
+    },
+    {
+      "id": "F2",
+      "question": "Is the user a provider, a deployer, or both?",
+      "status": "yes",
+      "answer": "Provider. The user is developing the application as an open-source project for release; there is no stated professional deployment by the individual.",
+      "evidence": [
+        {
+          "source": "answer",
+          "locator": "Q8",
+          "quote": "I'm building the tool myself, as an open-source project under the MIT licence."
+        },
+        {
+          "source": "answer",
+          "locator": "Q13",
+          "quote": "It is being built by a private individual as an open-source project."
+        }
+      ],
+      "citations": [
+        {
+          "ref": "Art. 3(3)"
+        }
+      ],
+      "reasoning": "The individual develops the AI system application and describes it as an open-source project, indicating it is intended to be made available under the individual's project. The facts do not establish that the individual uses it in a professional activity, so deployer status is not identified.",
+      "confidence": "high"
+    },
+    {
+      "id": "F3",
+      "question": "Does it involve a prohibited practice?",
+      "status": "no",
+      "answer": "No prohibited practice is indicated by the described invoice-extraction purpose and functions.",
+      "evidence": [
+        {
+          "source": "description",
+          "locator": "description",
+          "quote": "The AI model does not make decisions about people."
+        },
+        {
+          "source": "answer",
+          "locator": "Q5",
+          "quote": "No. It reads text from PDF invoices only, with no faces, voices or behaviour."
+        },
+        {
+          "source": "answer",
+          "locator": "Q3",
+          "quote": "No. The output is energy and emissions figures for a company, not a decision about a person."
+        }
+      ],
+      "citations": [
+        {
+          "ref": "Art. 5"
+        }
+      ],
+      "reasoning": "The described function extracts company invoice figures; the user says it does not decide about people and does not analyse biometric or behavioural information. No prohibited purpose is indicated on these facts.",
+      "confidence": "high"
+    },
+    {
+      "id": "F4",
+      "question": "Is it a safety component of a product, or itself a product, under Annex I legislation that requires third-party conformity assessment?",
+      "status": "no",
+      "answer": "No. It is standalone software and not part of a regulated physical product.",
+      "evidence": [
+        {
+          "source": "answer",
+          "locator": "Q11",
+          "quote": "No. It is software only, and not part of any regulated physical product."
+        }
+      ],
+      "citations": [
+        {
+          "ref": "Art. 6(1)"
+        },
+        {
+          "ref": "Annex I"
+        }
+      ],
+      "reasoning": "The stated use is standalone invoice-processing software, not an AI system that is itself or a safety component of an Annex I regulated product.",
+      "confidence": "high"
+    },
+    {
+      "id": "F5",
+      "question": "Does its purpose fall in an Annex III area?",
+      "status": "no",
+      "answer": "No. It extracts company energy and cost data for sustainability reporting, not an Annex III decision area.",
+      "evidence": [
+        {
+          "source": "description",
+          "locator": "description",
+          "quote": "A tool that reads a small company's electricity invoices (text PDFs) with an AI model, extracts consumption and cost figures with their source quote, checks them with code, and has a person approve each figure before they are reported in a supplier sustainability questionnaire."
+        },
+        {
+          "source": "answer",
+          "locator": "Q3",
+          "quote": "No. The output is energy and emissions figures for a company, not a decision about a person."
+        }
+      ],
+      "citations": [
+        {
+          "ref": "Art. 6(2)"
+        },
+        {
+          "ref": "Annex III"
+        }
+      ],
+      "reasoning": "The tool prepares company energy and cost figures for questionnaires. The described output is not used for an Annex III listed decision about employment, education, essential services, law enforcement, migration, justice, biometrics, or critical infrastructure.",
+      "confidence": "high"
+    },
+    {
+      "id": "F6",
+      "question": "If F5 is yes: does the Art. 6(3) exception apply?",
+      "status": "not_applicable",
+      "answer": "Not applicable because the described purpose does not fall in an Annex III area.",
+      "evidence": [
+        {
+          "source": "description",
+          "locator": "description",
+          "quote": "A tool that reads a small company's electricity invoices (text PDFs) with an AI model, extracts consumption and cost figures with their source quote, checks them with code, and has a person approve each figure before they are reported in a supplier sustainability questionnaire."
+        }
+      ],
+      "citations": [
+        {
+          "ref": "Art. 6(3)"
+        }
+      ],
+      "reasoning": "The exception is assessed only for a use that first falls within Annex III; that condition is not met on the described purpose.",
+      "confidence": "high"
+    },
+    {
+      "id": "F7",
+      "question": "Do transparency duties apply?",
+      "status": "yes",
+      "answer": "Yes, provisionally: the model generates short text summaries. The stated machine-readable ledger record describes provenance for figures, but the summaries themselves are not stored there; whether it marks those generated summaries as required remains a point to verify in implementation.",
+      "evidence": [
+        {
+          "source": "answer",
+          "locator": "Q7",
+          "quote": "The model returns an exact quote from the invoice and a short one-line summary next to each figure."
+        },
+        {
+          "source": "answer",
+          "locator": "Q14",
+          "quote": "The short summaries aren't stored in the ledger or published."
+        },
+        {
+          "source": "answer",
+          "locator": "Q14",
+          "quote": "But every figure in the ledger carries a machine-readable record of how it got there: the method (extracted by a model, manual by a person, or computed by code), the model or tool named, its status, and an append-only log of every human edit."
+        }
+      ],
+      "citations": [
+        {
+          "ref": "Art. 50(2)"
+        }
+      ],
+      "reasoning": "A provider of a system that generates synthetic text must mark its output in a machine-readable, detectable way, except for specified editing or non-substantial-change cases. The summaries are generated text and the stated provenance record concerns ledger figures rather than the summaries, so the design should provide detectable marking for the generated summaries unless the exception applies.",
+      "confidence": "high"
+    },
+    {
+      "id": "F8",
+      "question": "Which general-purpose AI model does it rely on, and does the user modify it?",
+      "status": "yes",
+      "answer": "It is planned to use OpenAI models through an API and possibly components of the GAIK toolkit; the user says the models are used unmodified, with no fine-tuning or retraining.",
+      "evidence": [
+        {
+          "source": "answer",
+          "locator": "Q9",
+          "quote": "OpenAI models through their API (for example GPT-6 Luna, GPT-6.2 Sol), and possibly components from the open-source GAIK toolkit."
+        },
+        {
+          "source": "answer",
+          "locator": "Q9",
+          "quote": "No fine-tuning and no retraining. The models are used as they are."
+        }
+      ],
+      "citations": [
+        {
+          "ref": "Art. 3(63)"
+        },
+        {
+          "ref": "Art. 53"
+        }
+      ],
+      "reasoning": "The user identifies general-purpose models accessed through an API and says they are not modified. The model-provider duties are not thereby transferred to this application developer merely by using the models downstream.",
+      "confidence": "high"
+    }
+  ],
+  "actions": [
+    {
+      "type": "required",
+      "action": "Design the system so the generated short summaries are marked as artificially generated in a machine-readable, detectable way, unless the summaries only assist standard editing or do not substantially alter the input or its meaning. The ledger provenance described does not itself establish that the summary text is marked.",
+      "route": "system",
+      "applies_to": "provider",
+      "applies_from": "2026-08-02",
+      "citations": [
+        {
+          "ref": "Art. 50(2)"
+        }
+      ],
+      "based_on": [
+        "F2",
+        "F7"
+      ]
+    },
+    {
+      "type": "recommended",
+      "action": "Ensure the summary text itself carries machine-detectable provenance or marking, and verify that it is preserved wherever that text is displayed or used; the currently described ledger record does not store the summaries.",
+      "reason": "This helps make the planned handling of generated summaries match the transparency requirement if the exception for non-substantial assistance does not apply.",
+      "route": "system",
+      "citations": [
+        {
+          "ref": "Art. 50(2)"
+        }
+      ],
+      "based_on": [
+        "F7"
+      ]
+    },
+    {
+      "type": "required",
+      "action": "Take measures to support sufficient AI literacy for staff who will operate the tool.",
+      "route": "organisation",
+      "applies_to": "provider",
+      "applies_from": "2025-02-02",
+      "citations": [
+        {
+          "ref": "Art. 4"
+        }
+      ],
+      "based_on": [
+        "F1",
+        "F2"
+      ]
+    }
+  ],
+  "timeline": [
+    {
+      "date": "2025-02-02",
+      "what": "AI literacy measures for staff operating AI systems",
+      "status": "in_force",
+      "citations": [
+        {
+          "ref": "Art. 4"
+        }
+      ]
+    },
+    {
+      "date": "2026-08-02",
+      "what": "General application of the AI Act, including transparency duties for generated content",
+      "status": "in_force",
+      "citations": [
+        {
+          "ref": "Art. 50(2)"
+        },
+        {
+          "ref": "Art. 113"
+        }
+      ]
+    }
+  ],
+  "triggers": [
+    {
+      "change": "If the tool is extended to rank, assess, or monitor workers or job applicants, rather than only extract company invoice figures.",
+      "would_become": "high",
+      "citations": [
+        {
+          "ref": "Annex III(4)(a)"
+        },
+        {
+          "ref": "Annex III(4)(b)"
+        }
+      ]
+    },
+    {
+      "change": "If it is used to assess eligibility for essential public services or benefits, creditworthiness, or life or health insurance risk and pricing.",
+      "would_become": "high",
+      "citations": [
+        {
+          "ref": "Annex III(5)"
+        }
+      ]
+    },
+    {
+      "change": "If it is extended to biometric identification, categorisation, or emotion recognition.",
+      "would_become": "high",
+      "citations": [
+        {
+          "ref": "Annex III(1)"
+        }
+      ]
+    }
+  ],
+  "open_questions": [
+    "Whether the generated short summaries only assist standard editing or do not substantially alter the invoice input or its meaning, which affects the exception to machine-readable marking.",
+    "Whether the open-source project will in fact be made available on the EU market or put into service under the developer's name; provider status is based on the present description of the project as open source."
+  ],
+  "adjacent": [
+    {
+      "flag": "Real invoices may contain a sole trader's name or address; check GDPR requirements for personal data, including lawful basis and any applicable data-protection impact assessment.",
+      "citations": [
+        {
+          "instrument": "GDPR",
+          "ref": "Art. 6"
+        }
+      ],
+      "evidence": [
+        {
+          "source": "answer",
+          "locator": "Q2",
+          "quote": "A real invoice could contain a sole trader's name or address, so real invoices would be redacted first."
+        }
+      ]
+    }
+  ],
+  "disclaimer": "Preliminary screening based on the user's description and answers as recorded in this session. Not legal advice. The reference was last verified on 2026-11-16; later changes are not reflected.",
+  "screening_version": "1.0",
+  "intake_sha256": "6fc8c123c5fda3742325aa7902f4464b65d75e75d849f21f77fbdb69816fcbd7",
+  "reference_last_verified": "2026-11-16"
+}
