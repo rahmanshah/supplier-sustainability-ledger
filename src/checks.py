@@ -9,7 +9,8 @@ Checks per claim type (flag codes in brackets):
               quote is on the cited page [quote_not_found]; the value appears in the quote
               [value_not_in_quote]; the unit appears in the quote [unit_not_in_quote].
               The last two are skipped once a person has edited the claim (method "manual").
-  computed    every input exists [input_missing] and none is still open [input_open].
+  computed    every input exists [input_missing] and none is still open [input_open];
+              a yearly total not covering twelve counted months [month_missing, month_unresolved].
   assumption  nothing to re-read; its fields are validated by claims.Claim.
 
   Quotes that appear more than once on their page are flagged [quote_ambiguous].
@@ -31,6 +32,7 @@ from claims import Claim, Flag
 import domain_checks
 import numfmt
 import sources
+import totals
 
 UNIT_ALIASES = {"kWh": ("kwh",), "MWh": ("mwh",), "EUR": ("eur", "€")}
 
@@ -109,6 +111,7 @@ def run_checks(con, base_dir: Path | str = ".", who: str = "code") -> dict[str, 
 
     by_id = {c.id: c for c in ledger.all_claims(con)}
     domain = domain_checks.claim_flags(list(by_id.values()))
+    total_flags = totals.total_flags(list(by_id.values()))
     results: dict[str, list[Flag]] = {}
 
     def apply(c: Claim, flags: list[Flag]) -> None:
@@ -125,7 +128,7 @@ def run_checks(con, base_dir: Path | str = ".", who: str = "code") -> dict[str, 
     for _ in range(len(computed) + 1):
         before = {c.id: (by_id[c.id].status, by_id[c.id].flags) for c in computed}
         for c in computed:
-            apply(by_id[c.id], check_computed(by_id[c.id], by_id))
+            apply(by_id[c.id], check_computed(by_id[c.id], by_id) + total_flags.get(c.id, []))
         if before == {c.id: (by_id[c.id].status, by_id[c.id].flags) for c in computed}:
             break
     return results

@@ -53,7 +53,7 @@ Planted errors:
 
 | Planted | What the Curator did | Who must catch it |
 |---|---|---|
-| Site A Sep: headline says MWh, table and meter say kWh | Reported both lines as two facts (MWh on page 1, kWh on page 1 or 2) and listed an unresolved conflict | Our unit check. The conflict's `unit_ids` were right in the pilot but pointed at the billing-period fact in the Site A run, so they are a hint only |
+| Site A Sep: headline says MWh, table and meter say kWh | Reported both lines as two facts (MWh on page 1, kWh on page 1 or 2) and listed an unresolved conflict | Our unit check (`unit_conflict` and `implausible_magnitude` in `domain_checks.py`). The conflict's `unit_ids` were right in the pilot but pointed at the billing-period fact in the Site A run, so they are a hint only |
 | Site A Nov: estimated reading | The quote includes "Sähkön kulutus (arvio)" | Our estimated-reading check can read "arvio" in the quote |
 | Site A Mar: duplicate invoice (two files) | Two identical sets of facts, not noticed as a duplicate | Our duplicate check (same site, period, invoice number and figures) |
 | Site B Aug: no invoice | Not detected, and cannot be: it only sees the files it is given | Our missing-month check |
@@ -64,8 +64,9 @@ Planted errors:
 
 1. **Bare quotes are weak evidence.** With instructions v1 the Site B consumption quotes were just
    "14 317,75 kWh". Each appears three times on page 2 (energy, transfer and tax rows), so a reviewer cannot tell
-   which line it is. Instructions v2 fixed it: no quote repeated on its page. Add a check that flags a quote with no
-   label or that appears more than once on its page.
+   which line it is. Instructions v2 fixed it: no quote repeated on its page. Site A's quotes carried their labels in
+   39 of 40 facts; the exception was the Sep kWh line ("43 325,32 kWh", which appears three times on page 1). The
+   code now flags a quote that appears more than once on its page (`quote_ambiguous`, in `checks.py`).
 2. **The conflict list is not reliable enough to depend on.** Detection was right, the references were not
    always. Our rules decide; the Curator's conflicts are only hints, kept in a claim's `notes`.
 3. **Asking the model to comment adds noise.** The v2 phrase "if the unit differs between places" produced an extra

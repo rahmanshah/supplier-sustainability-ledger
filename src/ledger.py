@@ -115,6 +115,27 @@ def insert(con: sqlite3.Connection, claims: list[Claim]) -> None:
                         [_to_row(c) for c in claims])
 
 
+def rebuild_computed(con: sqlite3.Connection, claims: list[Claim]) -> tuple[int, int]:
+    """Make the ledger's computed claims exactly `claims`. Returns (added, removed).
+
+    Computed claims are derived: a person never edits one (edit() refuses), so their log holds only automated
+    checks and is dropped with them. A computed claim whose id is unchanged (same inputs) is kept as it is,
+    including a person's approval; one whose inputs changed has a new id, so an approval of the old figure
+    does not carry over to the new one."""
+    wanted = {c.id: c for c in claims}
+    have = {r["id"] for r in con.execute("SELECT id FROM claims WHERE type = 'computed'")}
+    stale = sorted(have - set(wanted))
+    if stale:
+        marks = ", ".join("?" * len(stale))
+        with con:
+            con.execute(f"DELETE FROM edits WHERE claim_id IN ({marks})", stale)
+            con.execute(f"DELETE FROM claims WHERE id IN ({marks})", stale)
+    new = [c for i, c in wanted.items() if i not in have]
+    if new:
+        insert(con, new)
+    return len(new), len(stale)
+
+
 def get(con: sqlite3.Connection, claim_id: str) -> Claim:
     row = con.execute("SELECT * FROM claims WHERE id = ?", (claim_id,)).fetchone()
     if row is None:
