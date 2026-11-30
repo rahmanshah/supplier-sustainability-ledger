@@ -27,7 +27,7 @@ def test_wrong_value_unit_and_quote_are_flagged(con, tmp_path, invoice_pdf):
     wrong_page = fact(page=2, period="2026-06")
     setup(con, tmp_path, invoice_pdf, bad_value, bad_unit, bad_quote, wrong_page)
     assert codes(con, bad_value.id) == ["value_not_in_quote"]
-    assert codes(con, bad_unit.id) == ["unit_not_in_quote"]
+    assert "unit_not_in_quote" in codes(con, bad_unit.id)   # also implausible: 12 345 MWh among 12 345 kWh months
     assert codes(con, bad_quote.id) == ["quote_not_found"]
     assert codes(con, wrong_page.id)[0] == "quote_not_found"
     assert "found on p.1" in ledger.get(con, wrong_page.id).flags[0].detail

@@ -12,8 +12,9 @@ Checks per claim type (flag codes in brackets):
   computed    every input exists [input_missing] and none is still open [input_open].
   assumption  nothing to re-read; its fields are validated by claims.Claim.
 
-Planned next (Thu-Fri): normalised units, missing months, duplicate invoices, estimated readings
-("arvio"), plausible ranges. They plug into check_claim / check_set below.
+  Quotes that appear more than once on their page are flagged [quote_ambiguous].
+Checks that need other claims (units that disagree within an invoice, duplicates, estimated readings,
+implausible magnitude, missing months) are in domain_checks.py; run_checks adds their flags.
 
 Status after a run (run_checks): flags -> "open"; no flags -> at least "code-checked". A judge-approved
 claim stays judge-approved if it still has no flags. A person-approved claim keeps its status whatever
@@ -27,6 +28,7 @@ from typing import Callable
 
 import ledger
 from claims import Claim, Flag
+import domain_checks
 import numfmt
 import sources
 
@@ -54,6 +56,11 @@ def check_fact(c: Claim, load_pages: PagesLoader) -> list[Flag]:
     if c.page not in found:
         where = f"found on p.{', p.'.join(map(str, found))}" if found else "found nowhere in the file"
         flags.append(Flag(code="quote_not_found", detail=f"quote not on p.{c.page} ({where}): {c.quote[:80]!r}"))
+    if c.page in found and len(sources.fragments(c.quote)) == 1:
+        n = sources.count_bounded(pages[c.page - 1], sources.normalise(c.quote))
+        if n > 1:
+            flags.append(Flag(code="quote_ambiguous",
+                              detail=f"quote appears {n} times on p.{c.page}, so a reviewer cannot tell which line it is: {c.quote[:80]!r}"))
     if c.method != "manual":
         if not numfmt.value_in_text(c.value, c.quote):
             flags.append(Flag(code="value_not_in_quote", detail=f"{c.value} does not appear in {c.quote[:80]!r}"))
@@ -101,6 +108,7 @@ def run_checks(con, base_dir: Path | str = ".", who: str = "code") -> dict[str, 
         return cache[rel]
 
     by_id = {c.id: c for c in ledger.all_claims(con)}
+    domain = domain_checks.claim_flags(list(by_id.values()))
     results: dict[str, list[Flag]] = {}
 
     def apply(c: Claim, flags: list[Flag]) -> None:
@@ -111,7 +119,7 @@ def run_checks(con, base_dir: Path | str = ".", who: str = "code") -> dict[str, 
 
     for c in list(by_id.values()):
         if c.type != "computed":
-            apply(c, check_claim(c, by_id, load_pages))
+            apply(c, check_claim(c, by_id, load_pages) + domain.get(c.id, []))
     # Computed claims can depend on other computed claims: repeat until nothing changes.
     computed = [c for c in by_id.values() if c.type == "computed"]
     for _ in range(len(computed) + 1):

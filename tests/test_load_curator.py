@@ -141,7 +141,7 @@ def test_loaded_claims_pass_the_code_checks_against_the_real_pdf(con, tmp_path):
     data = {"units": [
         unit(1, "sähkönkulutus", "Sähkön kulutus\n12 345,67 kWh"),
         unit(2, "laskun loppusumma", "Laskun loppusumma\n1 890,50 EUR"),
-        unit(3, "sähkönkulutus", "Sähkön kulutus\n99 999,00 kWh", locator="page 1"),   # not in the PDF
+        unit(3, "sähkönkulutus", "Sähkön kulutus\n99 999,00 kWh", period="01.04.2026 - 30.04.2026"),   # not in the PDF
     ]}
     ledger.insert(con, curator_claims(data, "Site A").claims)
     checks.run_checks(con, tmp_path)
@@ -190,7 +190,7 @@ KEY = ROOT / "data/invoices/answer_key.json"
 @pytest.mark.skipif(not (all(p.exists() for p, _ in REAL) and KEY.exists()
                          and any((ROOT / "data/invoices").rglob("*.pdf"))),
                     reason="needs data/gaik_curator/*.json and the generated invoices (make_invoices.py)")
-def test_real_curator_output_matches_the_answer_key_and_passes_the_checks(con):
+def test_real_curator_output_matches_the_answer_key_and_every_quote_checks_out(con):
     from load_curator import _resolver
     resolve = _resolver(ROOT / "data/invoices", ROOT)
     claims = []
@@ -199,6 +199,8 @@ def test_real_curator_output_matches_the_answer_key_and_passes_the_checks(con):
     ledger.insert(con, claims)
     checks.run_checks(con, ROOT)
     loaded = ledger.all_claims(con)
-    assert all(c.flags == [] for c in loaded), [(c.source_file, c.flags) for c in loaded if c.flags][:3]
+    # every quote is found with its value and unit; the planted problems are flagged by domain_checks
+    basic = {"source_missing", "page_out_of_range", "quote_not_found", "value_not_in_quote", "unit_not_in_quote"}
+    assert [c.source_file for c in loaded if basic & {f.code for f in c.flags}] == []
     rows = compare_to_key.compare(loaded, json.loads(KEY.read_text(encoding="utf-8")))
     assert [r for r in rows if r.consumption != "ok" or r.total != "ok"] == []

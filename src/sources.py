@@ -50,16 +50,10 @@ def pdf_pages(path: str | Path) -> list[str] | None:
     return list(_pages_cached(str(p), p.stat().st_mtime_ns))
 
 
-def bounded_find(hay: str, needle: str, numeric: bool = False) -> bool:
-    """True if `needle` occurs in `hay` as a whole token sequence (both already normalised).
-
-    A match is rejected when it begins or ends inside a longer word or number, or when it is the
-    positive part of a negative number ("-120"). With numeric=True it is also rejected when it looks
-    like the last digit group of a larger number split by spaces ("3 123,50" must not match 123,50):
-    rather flag than guess.
-    """
+def _bounded_matches(hay: str, needle: str, numeric: bool = False):
+    """Yield the start of each place `needle` occurs in `hay` as a whole token sequence."""
     if not needle:
-        return False
+        return
     start = 0
     while (i := hay.find(needle, start)) != -1:
         start = i + 1
@@ -81,8 +75,23 @@ def bounded_find(hay: str, needle: str, numeric: bool = False) -> bool:
             continue  # the positive part of a negative number
         if numeric and first.isdigit() and before == " " and before2.isdigit() and re.match(r"\d{3}(?!\d)", needle):
             continue  # probably the tail of "3 123,50"
-        return True
-    return False
+        yield i
+
+
+def bounded_find(hay: str, needle: str, numeric: bool = False) -> bool:
+    """True if `needle` occurs in `hay` as a whole token sequence (both already normalised).
+
+    A match is rejected when it begins or ends inside a longer word or number, or when it is the
+    positive part of a negative number ("-120"). With numeric=True it is also rejected when it looks
+    like the last digit group of a larger number split by spaces ("3 123,50" must not match 123,50):
+    rather flag than guess.
+    """
+    return next(_bounded_matches(hay, needle, numeric), None) is not None
+
+
+def count_bounded(hay: str, needle: str, numeric: bool = False) -> int:
+    """How many times `needle` occurs as a whole token sequence (see bounded_find)."""
+    return sum(1 for _ in _bounded_matches(hay, needle, numeric))
 
 
 def fragments(quote: str) -> list[str]:

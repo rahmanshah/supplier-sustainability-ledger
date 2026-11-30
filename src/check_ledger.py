@@ -9,6 +9,7 @@ import sys
 from collections import Counter
 
 import checks
+import domain_checks
 import ledger
 
 
@@ -34,6 +35,11 @@ def main() -> int:
         for c in flagged:
             for f in c.flags:
                 print(f"  {c.id} [{c.status}] {c.site} {c.period} {c.quantity}: {f.code}: {f.detail}")
+    found = domain_checks.findings(claims)
+    if found:
+        print(f"\n{len(found)} finding(s) about the set:")
+        for f in found:
+            print(f"  {f.code}: {f.site} {f.period}: {f.detail}")
     n_open = sum(c.status == "open" for c in claims)
     print(f"\n{n_open} open" if n_open else "\nNo open claims.")
     return 1 if args.strict and n_open else 0
