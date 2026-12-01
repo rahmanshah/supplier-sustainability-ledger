@@ -17,28 +17,50 @@ page and quote it came from, checked by code, approved by a person. Built on Lin
 - Hosted GAIK demo: synthetic files only. Curator output kept in data/gaik_curator/ is from synthetic invoices.
 - No model-written summaries are stored or shown next to figures: only value, unit, quote, file and page (the EU AI Act screening in docs/ai-act-screening/ turned on this).
 - Never run the hosted Wizard or any hosted GAIK tool with real invoices; synthetic data only.
+- data/ledger.sqlite and data/ledger.backup.sqlite are never committed (they match data/ledger*.sqlite in .gitignore).
 
 ## Stack and commands
-- Python 3.12, uv: `uv sync`, `uv run pytest`, `uv run python src/check_ledger.py`
-- Flat modules in src/ (like Lingonberry); tests put src/ on the path (pyproject).
-- pydantic, pdfplumber, openai (OpenAI SDK), streamlit (review screen, later)
+- Python 3.12, uv. Flat modules in src/ (like Lingonberry); tests put src/ on the path (pyproject).
+- Dependencies (pyproject): openai (OpenAI SDK), pdfplumber, pydantic, python-dotenv, streamlit (the review screen,
+  working: src/app.py). Dev: pytest, reportlab (synthetic invoices and PDF fixtures).
+- Commands, run from the repo root:
+  - `uv sync`
+  - `uv run pytest`
+  - `uv run python src/load_curator.py data/gaik_curator/site_a.json --site "Site A"`
+  - `uv run python src/load_curator.py data/gaik_curator/site_b.json --site "Site B"`
+  - `uv run python src/compute_totals.py --year 2025 --factor 26 --reference "https://www.fingrid.fi/globalassets/dokumentit/en/annual-report/2025/fingrid-oyj-sasb-en-2025.pdf" --note "Fingrid volume-weighted 2025 average of the real-time emission factor of electricity consumed in Finland (SASB IF-EU-110a.2). Stated as g CO2/kWh, not CO2e."`
+    (later runs: `uv run python src/compute_totals.py`, the factor claim is already in the ledger)
+  - `uv run python src/check_ledger.py`
+  - `uv run python src/compare_to_key.py`
+  - `uv run streamlit run src/app.py`, then open http://localhost:8501
 
 ## Layout
-- src/claims.py   the claim record and its rules
-- src/ledger.py   SQLite ledger + append-only edit log (edit, approve, record_check)
-- src/sources.py  find a quote in a PDF page (whole-token matching, keeps minus signs)
-- src/numfmt.py   does a value appear in a quote (Finnish and English number formats)
-- src/checks.py   code checks that set flags and status
-- src/check_ledger.py  CLI that runs the checks and prints a summary
-- src/domain_checks.py  flags that need other claims, plus set-level findings
-- src/load_curator.py  GAIK Curator JSON to claims
-- src/compare_to_key.py  ledger vs the synthetic answer key
-- src/totals.py  yearly totals and Scope 2 as computed claims; which claim counts for a month
-- src/compute_totals.py  CLI: factor assumption, totals, checks, printout
-- src/openai_client.py  structured OpenAI call, raw responses saved (adapted from Lingonberry's gemini.py)
+- src/claims.py   the claim record: one row per figure, with where it came from and how far it is trusted
+- src/ledger.py   claim ledger: data/ledger.sqlite with the claims table and an append-only edit log
+- src/sources.py  find a quote in a source PDF, page by page (whole-token matching, keeps minus signs)
+- src/numfmt.py   does a number appear in a piece of text, however the invoice formats it (Finnish and English)
+- src/checks.py   code checks on the claim ledger; a flag means "a person should look", never "wrong"
+- src/domain_checks.py  domain checks across invoice facts (unit and value conflicts, duplicates, estimates,
+  implausible magnitude), plus set-level findings (missing months)
+- src/check_ledger.py  run the code checks on data/ledger.sqlite and print where things stand
+- src/load_curator.py  load GAIK Knowledge Curator output into the claim ledger
+- src/totals.py  yearly totals and location-based Scope 2, computed by code from the ledger's invoice facts
+- src/compute_totals.py  compute yearly totals and Scope 2 from the ledger, then run the checks and print the result
+- src/compare_to_key.py  compare the ledger's invoice facts with the generator's answer key (synthetic data only)
+- src/make_invoices.py  generate synthetic Finnish-style electricity invoices for the demo, plus an answer key
+- src/openai_client.py  thin wrapper around the OpenAI SDK: one structured call, raw response saved to disk
+  (adapted from Lingonberry's gemini.py)
+- src/smoke_openai.py  manual smoke test for openai_client: one real API call with a synthetic invoice line
+- src/review.py  logic behind the review screen (no Streamlit, tested without a browser)
+- src/app.py  the review screen: totals on top, then 1 pick a figure, 2 check the evidence, 3 decide
 - docs/gaik-curator-evaluation.md  how the GAIK Knowledge Curator was tested and what it found
 - docs/gaik-wizard-trial.md  how GAIK Solution Wizard V2 was tried on the same use case and what it showed
 - docs/gaik-wizard-v2/  the Wizard's output, verbatim (README and five generated documents)
+
+## Review screen
+- The logic and wording live in src/review.py (tested without a browser); src/app.py only lays them out.
+- The Streamlit theme is in .streamlit/config.toml. Fixed heights are constants at the top of src/app.py.
+- Scope 2 is stored as tCO2 (CO2 only, not tCO2e), because the grid factor is a CO2 factor.
 
 ## Open decisions and candidates (from the Wizard trial)
 - Counting rule: implemented (30 Nov, aaeb994) in totals.choose: a month counts when person-approved, or when its one claim has no flags; flagged claims wait for a person.
