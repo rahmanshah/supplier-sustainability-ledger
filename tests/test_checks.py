@@ -79,7 +79,7 @@ def test_computed_follows_its_inputs(con, tmp_path, invoice_pdf):
     ghost = Claim.new(type="computed", method="computed", site="Site B", period="2026",
                       quantity="total_energy", value=1.0, unit="MWh", inputs=["f:doesnotexist"])
     scope2 = Claim.new(type="computed", method="computed", site="Site A", period="2026",
-                       quantity="scope2_location_based", value=0.3, unit="tCO2e", inputs=[total_bad.id])
+                       quantity="scope2_location_based", value=0.3, unit="tCO2", inputs=[total_bad.id])
     setup(con, tmp_path, invoice_pdf, ok, bad, total_ok, total_bad, ghost, scope2)
     # a "yearly" total built from one month is also flagged month_missing (see totals.total_flags); `bad` is flagged,
     # so Site A's April is unresolved (not counted until a person approves it) and both Site A totals say so

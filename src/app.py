@@ -17,13 +17,17 @@ import review
 
 LEDGER = Path("data/ledger.sqlite")
 BASE = Path(".")
-HEIGHT_LIST = 560          # the list, and the two panels on the right, scroll inside these so the page does not
-HEIGHT_PANEL = 480
+# Fixed heights so the blocks line up (Streamlit columns do not stretch boxes). Content that does not fit scrolls
+# inside its box. The list is as tall as the figure strip + the two panels + the 16 px gap between them.
+HEIGHT_TOTALS = 450        # the site cards and the review card, all the same height (content measured: 410 at most)
+HEIGHT_STRIP = 310         # the selected figure: value, status, what's wrong (content measured: 281)
+HEIGHT_PANEL = 560         # step 2 (evidence) and step 3 (decide); the page image and the last expanders scroll
+HEIGHT_LIST = HEIGHT_STRIP + HEIGHT_PANEL + 16
 
 CSS = """
 <style>
 [data-testid="stMainBlockContainer"], .block-container { padding-top: 1.5rem; padding-bottom: 1rem; }
-[data-testid="stVerticalBlockBorderWrapper"] { background: #FFFFFF; border-radius: 10px; }   /* page tint trial: white cards; delete this line to roll back */
+[class*="st-key-tot_"], .st-key-strip, .st-key-panel_evidence, .st-key-panel_decide, .st-key-list, [class*="st-key-row_"] { background: #FFFFFF; border-radius: 10px; }   /* white cards on the tinted page; delete this line to roll back */
 .st-key-context { background: #DCEBF2; border-color: #A9C9D6 !important; border-radius: 10px; }
 .st-key-selrow { border: 1px solid #2C5D6E !important; background: #EEF4F6; border-radius: 10px; }
 </style>
@@ -91,6 +95,7 @@ def header(claims, year, message):
 # --- totals row -----------------------------------------------------------------------------------------------------
 
 def total_card(card):
+    """The site's electricity total: label and badge, the figure, how many months count, and the month chips."""
     label, badge_col = st.columns([3, 2], vertical_alignment="center")
     with label:
         st.caption(card["label"])
@@ -105,6 +110,30 @@ def total_card(card):
         st.markdown(line)
     if card["months"]:
         st.markdown(" ".join(f":{'orange' if m['flag'] else 'gray'}-badge[{m['label']}]" for m in card["months"]))
+
+
+def scope2_part(card):
+    """The same site's Scope 2 result, under its electricity total (one card per site keeps the numbers readable)."""
+    st.markdown('<hr style="margin:10px 0 6px 0">', unsafe_allow_html=True)
+    label, badge_col = st.columns([3, 2], vertical_alignment="center")
+    with label:
+        st.caption("Scope 2 emissions")
+    with badge_col:
+        st.badge(card["badge"][0], color=card["badge"][1])
+    st.markdown(f"#### {card['value']}")
+    st.caption(card["note"] or "Location-based")
+
+
+def site_cards(cards):
+    """Group the totals by site: [(electricity card, Scope 2 card or None), ...]."""
+    out = []
+    for card in cards:
+        site = card["key"].split("|")[0]
+        if card["key"].endswith("|total_energy") or not out or out[-1][2] != site:
+            out.append([card, None, site])
+        else:
+            out[-1][1] = card
+    return [(energy, scope2) for energy, scope2, _ in out]
 
 
 def bar(share: float) -> str:
@@ -126,16 +155,18 @@ def review_card(summary):
 
 
 def totals_row(claims, before):
-    cards = review.totals_cards(claims, before)
-    columns = st.columns([1] * len(cards) + [0.78])
-    for column, card in zip(columns, cards):
+    sites = site_cards(review.totals_cards(claims, before))
+    columns = st.columns([1] * len(sites) + [0.78])
+    for n, (column, (energy, scope2)) in enumerate(zip(columns, sites)):
         with column:
-            with st.container(border=True):
-                total_card(card)
+            with st.container(border=True, height=HEIGHT_TOTALS, key=f"tot_{n}"):
+                total_card(energy)
+                if scope2:
+                    scope2_part(scope2)
     with columns[-1]:
-        with st.container(border=True):
+        with st.container(border=True, height=HEIGHT_TOTALS, key="tot_review"):
             review_card(review.summary(claims))
-    if not cards:
+    if not sites:
         st.caption("No totals yet. Run compute_totals.py (see the README).")
 
 
@@ -195,7 +226,7 @@ def pick_list(claims, needs, state, approved):
 def figure_strip(claims, c, state, approved):
     problem, todo, extras = review.explain(claims, c, state)
     value = review.fmt_total(c.value, c.unit) if c.type == "computed" else review.fmt_value(c.value, c.unit)
-    with st.container(border=True):
+    with st.container(border=True, height=HEIGHT_STRIP, key="strip"):
         left, right = st.columns([0.4, 0.6])
         with left:
             st.caption(review.describe(c))
@@ -381,7 +412,7 @@ def main():
 
     left, right = st.columns([0.32, 0.68])
     with left:
-        with st.container(border=True, height=HEIGHT_LIST):
+        with st.container(border=True, height=HEIGHT_LIST, key="list"):
             shown, selected = pick_list(claims, needs, state, approved)
     with right:
         if selected is None:
@@ -393,10 +424,10 @@ def main():
         figure_strip(claims, c, state[c.id], approved)
         evidence_col, decide_col = st.columns([1.12, 1])
         with evidence_col:
-            with st.container(border=True, height=HEIGHT_PANEL):
+            with st.container(border=True, height=HEIGHT_PANEL, key="panel_evidence"):
                 evidence(claims, c)
         with decide_col:
-            with st.container(border=True, height=HEIGHT_PANEL):
+            with st.container(border=True, height=HEIGHT_PANEL, key="panel_decide"):
                 decide(con, claims, edits, c, state[c.id], who, year, shown_ids, advance)
 
 

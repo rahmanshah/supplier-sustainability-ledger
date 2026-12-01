@@ -128,9 +128,11 @@ def feeds(c: Claim) -> str:
     if c.quantity == "total_energy":
         return f"Reported as: electricity used by {site} in {c.period} (MWh, VSME B3). Feeds its Scope 2 emissions."
     if c.quantity == "scope2_location_based":
-        return f"Reported as: location-based Scope 2 emissions of {site} in {c.period} = total electricity × grid emission factor."
+        return (f"Reported as: location-based Scope 2 emissions of {site} in {c.period} = total electricity × grid emission "
+                "factor. CO2 only: the factor does not cover other greenhouse gases, which VSME reports as CO2e.")
     if c.quantity == "grid_emission_factor":
-        return "Turns MWh into Scope 2 emissions. An assumption with a source, not read from an invoice."
+        return ("Turns MWh into Scope 2 emissions. An assumption with a source, not read from an invoice. "
+                "It is a CO2 factor, so the result is CO2 only.")
     return ""
 
 
@@ -322,7 +324,7 @@ def totals_cards(claims: list[Claim], before: dict | None = None) -> list[dict]:
         waiting, missing = _names(ms, "waiting"), _names(ms, "missing")
         decided = t.status == "person-approved"
         if not energy:
-            note, warn = t.notes or "", False
+            note, warn = ("Location-based, CO2 only" if t.quantity == "scope2_location_based" else t.notes or ""), False
         elif waiting:
             note, warn = f"{_join(waiting)} {'is' if len(waiting) == 1 else 'are'} waiting for your decision", not decided
         elif missing:
@@ -343,7 +345,7 @@ def totals_cards(claims: list[Claim], before: dict | None = None) -> list[dict]:
             "id": t.id, "key": key,
             "label": (f"{t.site or 'All sites'} · {t.period} total electricity" if energy
                       else f"{QUANTITY_PLAIN.get(t.quantity, t.quantity)} · {t.period}"),
-            "value": fmt_total(t.value, t.unit) if energy else fmt_value(t.value, t.unit),
+            "value": fmt_total(t.value, t.unit),
             "badge": badge, "count": counted, "count_text": f"{counted} of 12 months counted" if energy else "",
             "note": note, "warn": warn, "delta": delta,
             "months": [{"label": SHORT_MONTHS[m["m"] - 1] + (" ?" if m["kind"] in ("waiting", "missing") else ""),

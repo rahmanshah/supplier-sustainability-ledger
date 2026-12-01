@@ -375,7 +375,7 @@ def main() -> None:
     for p in key["planted"]:
         print(f"  {p['kind']:<18} {p['site']} {p['period']}")
     for site, e in key["expected_if_every_problem_is_handled_correctly"]["sites"].items():
-        print(f"  {site}: {e['months_covered']} months, {e['total_mwh']:.3f} MWh, {e['scope2_tco2e']:.3f} tCO2e"
+        print(f"  {site}: {e['months_covered']} months, {e['total_mwh']:.3f} MWh, {e['scope2_tco2e']:.3f} tCO2"
               + (f" (missing {', '.join(e['months_missing'])})" if e["months_missing"] else ""))
 
 

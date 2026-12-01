@@ -389,3 +389,14 @@ def test_every_figure_says_what_it_feeds_in_the_sustainability_report(con, tmp_p
     assert "assumption" in review.feeds(by["grid_emission_factor"])
     assert all(review.feeds(c) for c in claims)                  # no figure is left without an explanation
     assert "Scope 2" in review.CONTEXT and "MWh" in review.CONTEXT and "VSME B3" in review.CONTEXT
+
+
+def test_scope2_is_labelled_co2_only_everywhere_it_is_shown(con, tmp_path):
+    claims = setup(con, tmp_path) + [totals.factor_claim("2025", 26.0, REF, "test factor")]
+    review.refresh(con, tmp_path)
+    claims = ledger.all_claims(con)
+    s2 = next(c for c in claims if c.quantity == "scope2_location_based")
+    assert s2.unit == "tCO2"
+    assert "CO2 only" in review.feeds(s2) and "CO2 only" in review.feeds(next(c for c in claims if c.quantity == "grid_emission_factor"))
+    card = next(c for c in review.totals_cards(claims) if "Scope 2" in c["label"])
+    assert card["value"].endswith("tCO2") and card["note"] == "Location-based, CO2 only"

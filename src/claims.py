@@ -58,7 +58,7 @@ QUANTITIES: dict[str, tuple[tuple[str, ...], str]] = {
     "invoice_total_eur": (("EUR",), "month"),             # needed for the duplicate-invoice check
     "total_energy": (("MWh",), "year"),
     "grid_emission_factor": (("gCO2/kWh",), "year"),
-    "scope2_location_based": (("tCO2e",), "year"),
+    "scope2_location_based": (("tCO2",), "year"),   # CO2 only: the grid factor is a CO2 factor, not CO2e
 }
 MONTH = re.compile(r"^\d{4}-(0[1-9]|1[0-2])$")
 YEAR = re.compile(r"^\d{4}$")

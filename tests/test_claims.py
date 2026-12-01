@@ -58,3 +58,11 @@ def test_id_is_deterministic_and_content_based():
     assert fact().id != fact(page=2).id
     assert fact().id != fact(source_file="other.pdf").id
     assert fact().id.startswith("f:") and len(fact().id) == 12
+
+
+def test_scope2_is_co2_only_so_tco2e_is_rejected():
+    kw = dict(type="computed", method="computed", site="A", period="2026", quantity="scope2_location_based",
+              value=1.0, inputs=["c:x"])
+    Claim.new(unit="tCO2", **kw)
+    with pytest.raises(ValidationError, match="not allowed for scope2_location_based"):
+        Claim.new(unit="tCO2e", **kw)

@@ -76,7 +76,7 @@ def test_total_is_the_sum_in_mwh_with_units_normalised_and_scope2_follows():
     t, s = totals.build_totals(cs + [f])
     kwh = sum(1000.0 + m for m in range(1, 13)) - (1000.0 + 5) + 1005.0
     assert (t.quantity, t.unit, t.value) == ("total_energy", "MWh", round(kwh / 1000, 5))
-    assert (s.quantity, s.unit, s.value) == ("scope2_location_based", "tCO2e", round(t.value * 26 / 1000, 5))
+    assert (s.quantity, s.unit, s.value) == ("scope2_location_based", "tCO2", round(t.value * 26 / 1000, 5))
     assert t.type == s.type == "computed" and t.method == "computed" and t.status == "open"
     assert len(t.inputs) == 12 and s.inputs == [t.id, f.id]
     assert t.notes.startswith("12 months counted")

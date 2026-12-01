@@ -4,7 +4,7 @@ A model never adds numbers here. Two kinds of computed claim are built:
 
   total_energy           per site and year, in MWh: the sum of that site's monthly electricity consumption
                          (kWh or MWh as printed, normalised to kWh), one claim counted per month
-  scope2_location_based  per site and year, in tCO2e: total_energy x the year's grid emission factor
+  scope2_location_based  per site and year, in tCO2 (CO2 only, as the factor is): total_energy x the year's grid emission factor
                          (an assumption claim with a named reference; see compute_totals.py)
 
 Which claim counts for a month (choose):
@@ -82,7 +82,7 @@ def build_totals(claims: list[Claim]) -> list[Claim]:
                 type="computed", method="computed",
                 method_detail=f"total_energy x grid emission factor ({f.value:g} {f.unit}) / 1000",
                 site=site, period=year, quantity="scope2_location_based",
-                value=round(total.value * f.value / 1000, 5), unit="tCO2e", inputs=[total.id, f.id]))
+                value=round(total.value * f.value / 1000, 5), unit="tCO2", inputs=[total.id, f.id]))
     return out
 
 
