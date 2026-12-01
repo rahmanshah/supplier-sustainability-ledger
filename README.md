@@ -6,6 +6,14 @@ Large companies ask their suppliers for sustainability data. Tools exist to fill
 
 **Status: early build** (started 23 November 2026). Works end to end on synthetic electricity invoices: load the extracted figures, check, compute totals, review, approve. See "What was built when" below.
 
+## Why this exists
+
+Large customers, banks and investors increasingly ask their suppliers for sustainability figures. The EU calls this the "trickle-down effect" and recommends one common format: VSME, the Voluntary Sustainability Reporting Standard for non-listed SMEs, written by EFRAG and endorsed in Commission Recommendation (EU) 2025/1710.
+
+This tool covers the energy and emissions part, module B3: energy used (MWh) and location-based Scope 2 emissions (CO2 only; electricity × grid emission factor), taken from electricity invoices. Each figure is traced to a page and a verbatim quote, checked by code and approved by a person.
+
+It is not a full VSME report and does not make a company VSME-compliant. All data in this repo is synthetic.
+
 ## What it does (scope for the 3 December demo)
 
 - Reads a year of **electricity** invoices (text PDFs) for two sites of a **fictional** company. The model output comes from the GAIK Knowledge Curator and is loaded with `src/load_curator.py`; nothing the model says is trusted.
