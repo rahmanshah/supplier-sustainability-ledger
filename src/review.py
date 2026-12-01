@@ -110,6 +110,30 @@ QUANTITY_PLAIN = {
     "scope2_location_based": "Scope 2 emissions",
 }
 
+# What the tool is mapping, in sustainability-reporting terms (shown at the top of the screen), and for each kind of
+# figure what it feeds. VSME B3 is the "energy and greenhouse gas emissions" disclosure of the EU's voluntary SME
+# reporting standard: total energy in MWh (with the electricity part) and Scope 2 location-based emissions.
+CONTEXT = ("Turns electricity invoices into the figures a sustainability report asks for: energy used (MWh) and "
+           "location-based Scope 2 emissions (electricity × the grid emission factor). These are the energy and "
+           "greenhouse gas figures of VSME B3, the EU's voluntary reporting standard for SMEs.")
+
+
+def feeds(c: Claim) -> str:
+    """One plain line: what this figure is used for in the sustainability report (or that it is not used)."""
+    site = c.site or "the site"
+    if c.quantity == "electricity_consumed":
+        return f"Feeds: {site} total electricity (MWh), and from that its Scope 2 emissions."
+    if c.quantity == "invoice_total_eur":
+        return "Not part of the totals: euro amounts are kept as evidence, not as sustainability figures."
+    if c.quantity == "total_energy":
+        return f"Reported as: electricity used by {site} in {c.period} (MWh, VSME B3). Feeds its Scope 2 emissions."
+    if c.quantity == "scope2_location_based":
+        return f"Reported as: location-based Scope 2 emissions of {site} in {c.period} = total electricity × grid emission factor."
+    if c.quantity == "grid_emission_factor":
+        return "Turns MWh into Scope 2 emissions. An assumption with a source, not read from an invoice."
+    return ""
+
+
 # flag code -> (short phrase for lists, one plain sentence). The technical detail the check wrote is shown beneath.
 FLAG_PLAIN = {
     "duplicate_invoice": ("second copy", "This looks like a second copy of an invoice that is already in the ledger."),

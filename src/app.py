@@ -23,6 +23,8 @@ HEIGHT_PANEL = 480
 CSS = """
 <style>
 [data-testid="stMainBlockContainer"], .block-container { padding-top: 1.5rem; padding-bottom: 1rem; }
+[data-testid="stVerticalBlockBorderWrapper"] { background: #FFFFFF; border-radius: 10px; }   /* page tint trial: white cards; delete this line to roll back */
+.st-key-context { background: #DCEBF2; border-color: #A9C9D6 !important; border-radius: 10px; }
 .st-key-selrow { border: 1px solid #2C5D6E !important; background: #EEF4F6; border-radius: 10px; }
 </style>
 """
@@ -82,6 +84,8 @@ def header(claims, year, message):
     with right:
         if message:
             st.success(f"**{message[0]}**\n\n{message[1]}")
+    with st.container(border=True, key="context"):                   # light grey box: people must read this
+        st.markdown(f"**What this screen maps.** {review.CONTEXT}")
 
 
 # --- totals row -----------------------------------------------------------------------------------------------------
@@ -103,11 +107,21 @@ def total_card(card):
         st.markdown(" ".join(f":{'orange' if m['flag'] else 'gray'}-badge[{m['label']}]" for m in card["months"]))
 
 
+def bar(share: float) -> str:
+    """A progress bar with a visible track (Streamlit's own bar is almost invisible on a white card)."""
+    pct = round(max(0.0, min(1.0, share)) * 100)
+    return ('<div style="background:#C9D9E2;border-radius:6px;height:10px;margin:2px 0 8px 0">'
+            f'<div style="background:#2C5D6E;border-radius:6px;height:10px;width:{pct}%"></div></div>')
+
+
 def review_card(summary):
     st.caption("Your review")
     n = summary["needs"]
     st.markdown(f"### :{'orange' if n else 'green'}[{n}] {'figure needs' if n == 1 else 'figures need'} a decision")
-    st.progress(summary["progress"])
+    decided, total = summary["approved"], summary["approved"] + n
+    if total:
+        st.markdown(f"**{decided} of {total}** decided")
+    st.markdown(bar(summary["progress"]), unsafe_allow_html=True)
     st.caption(summary["line"])
 
 
@@ -201,6 +215,8 @@ def figure_strip(claims, c, state, approved):
                 st.info(f"**Left out**\n\n{problem} {todo}")
             else:
                 st.info(f"**Checks**\n\n{problem}")
+        if review.feeds(c):
+            st.markdown(review.feeds(c))
 
 
 def evidence(claims, c):

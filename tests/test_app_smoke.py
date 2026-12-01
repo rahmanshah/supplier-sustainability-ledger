@@ -100,6 +100,8 @@ def test_it_shows_the_totals_the_list_the_evidence_and_the_decision(workspace, m
     for step in ("STEP 1 · PICK A FIGURE", "STEP 2 · CHECK THE EVIDENCE", "STEP 3 · DECIDE"):
         assert step in shown
     assert "10 of 12 months counted" in shown and "figures need a decision" in shown     # totals and 'Your review'
+    assert "**0 of 4** decided" in " ".join(texts(st, "markdown"))                       # the numbers beside the bar
+    assert any("width:0%" in str(c.args[0]) for c in st.markdown.call_args_list if c.args)  # and the bar itself
     assert sum("Electricity used · 1 003 kWh" in t for t in texts(st, "markdown")) == 2  # both March copies listed
     assert any("Selected" in t for t in texts(st, "markdown"))
     assert any("Second copy of an invoice already in the ledger" in t for t in texts(st, "caption"))

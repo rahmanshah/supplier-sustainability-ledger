@@ -375,3 +375,17 @@ def test_approving_a_total_as_incomplete_says_so_and_the_badge_stays_short(con, 
     assert effect == "Site A total approved as 11 of 12 months. The number stays the same."
     card = next(c for c in review.totals_cards(claims) if "total electricity" in c["label"])
     assert card["badge"] == ("✓ Approved", "green") and card["note"].endswith("(approved by a person)")
+
+
+def test_every_figure_says_what_it_feeds_in_the_sustainability_report(con, tmp_path):
+    claims = setup(con, tmp_path, skip=(8,)) + [totals.factor_claim("2025", 26.0, REF, "test factor")]
+    by = {}
+    for c in claims:
+        by.setdefault(c.quantity, c)
+    assert "total electricity" in review.feeds(by["electricity_consumed"]) and "Site A" in review.feeds(by["electricity_consumed"])
+    euro = by["electricity_consumed"].model_copy(update={"quantity": "invoice_total_eur", "unit": "EUR"})
+    assert "Not part of the totals" in review.feeds(euro)
+    assert "VSME B3" in review.feeds(by["total_energy"]) and "Scope 2" in review.feeds(by["total_energy"])
+    assert "assumption" in review.feeds(by["grid_emission_factor"])
+    assert all(review.feeds(c) for c in claims)                  # no figure is left without an explanation
+    assert "Scope 2" in review.CONTEXT and "MWh" in review.CONTEXT and "VSME B3" in review.CONTEXT
