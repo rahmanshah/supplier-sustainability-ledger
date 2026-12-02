@@ -21,7 +21,6 @@ It is not a full VSME report and does not make a company VSME-compliant. All dat
 - Catches, in code: a kWh/MWh mix-up, a missing month, a duplicate invoice, an estimated reading.
 - Computes total electricity (MWh) per site and year, and location-based Scope 2 = MWh × grid emission factor (the factor is a labelled assumption with its source), in code. A month counts only if it is clean or a person approved it (see `src/totals.py`).
 - A review screen (Streamlit): totals on top, then pick a figure, check the evidence (quote and the PDF page with the line outlined), decide. Approve or correct with a reason; every decision is logged with name and time; the audit log downloads as CSV. Plain-word search over the figures (rule-based, no model). When nothing is left to decide, the figures for the year download as CSV.
-- Planned, not built: JSON export.
 
 Out of scope until that works end to end: district heating, fuel, water, waste, scanned PDFs, the EFRAG VSME Digital Template export.
 
@@ -66,7 +65,7 @@ Everything here is synthetic. Running `load_curator.py` again on an existing led
 
 ## What was built when
 
-The AAIF Community Helsinki hackathon (3 December 2026) has no prizes or judging and nothing limits building beforehand. For transparency, this section says what existed before the event and what was done on the day.
+The AAIF Community Helsinki hackathon (3 December 2026) does not limit building beforehand. For transparency, this section says what existed before the event and what was done on the day.
 
 | When | What |
 |---|---|
@@ -80,6 +79,11 @@ The AAIF Community Helsinki hackathon (3 December 2026) has no prizes or judging
 | 3 Dec (on the day) | _to be filled in_ |
 
 All invoices in this repository are **synthetic**. Results on synthetic data are not real results.
+
+## Next (not built yet)
+
+- Agents can propose fixes for flagged figures and draft supplier requests, for example for a missing month. Approval stays with a person: agents propose, and nothing is approved or sent without one.
+- Export of the approved figures as JSON.
 
 ## What the GAIK Wizard trial showed
 
