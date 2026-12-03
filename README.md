@@ -62,6 +62,8 @@ uv run python src/compute_totals.py --year 2025 --factor 26 --reference "https:/
 uv run streamlit run src/app.py
 ```
 
+Once Streamlit is running, open http://localhost:8501. If port 8501 is busy, Streamlit picks the next free port (8502, ...) and prints the URL it uses.
+
 Everything here is synthetic. Running `load_curator.py` again on an existing ledger adds only figures not already in it.
 
 - `load_curator.py` loads the GAIK Curator's extracted figures for one site into the ledger as claims.
