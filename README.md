@@ -6,6 +6,14 @@ Large companies ask their suppliers for sustainability data. Tools exist to fill
 
 **Status: early build** (started 23 November 2026). Works end to end on synthetic electricity invoices: load the extracted figures, check, compute totals, review, approve. See "What was built when" below.
 
+## Hackathon submission
+
+- Use case specification (GenAI Product Canvas, users, limits, responsible AI): [docs/use-case-specification.md](docs/use-case-specification.md)
+- Filled GenAI Product Canvas (table form and canvas form): [docs/GenAI_Product_Canvas_Supplier_Sustainability_Ledger.pptx](docs/GenAI_Product_Canvas_Supplier_Sustainability_Ledger.pptx)
+- Sample outputs from a full review of the synthetic data: [docs/sample-outputs/](docs/sample-outputs/) ([figures-2025.csv](docs/sample-outputs/figures-2025.csv), [audit-log.csv](docs/sample-outputs/audit-log.csv), [review-complete.PNG](docs/sample-outputs/review-complete.PNG))
+- GAIK Knowledge Curator evaluation: [docs/gaik-curator-evaluation.md](docs/gaik-curator-evaluation.md)
+- Context data (synthetic invoices): [data/invoices/](data/invoices/)
+
 ## Why this exists
 
 Large customers, banks and investors increasingly ask their suppliers for sustainability figures. The EU calls this the "trickle-down effect" and recommends one common format: VSME, the Voluntary Sustainability Reporting Standard for non-listed SMEs, written by EFRAG and endorsed in Commission Recommendation (EU) 2025/1710.
