@@ -11,6 +11,7 @@ Large companies ask their suppliers for sustainability data. Tools exist to fill
 - Use case specification (GenAI Product Canvas, users, limits, responsible AI): [docs/use-case-specification.md](docs/use-case-specification.md)
 - Filled GenAI Product Canvas (table form and canvas form): [docs/GenAI_Product_Canvas_Supplier_Sustainability_Ledger.pptx](docs/GenAI_Product_Canvas_Supplier_Sustainability_Ledger.pptx)
 - Sample outputs from a full review of the synthetic data: [docs/sample-outputs/](docs/sample-outputs/) ([figures-2025.csv](docs/sample-outputs/figures-2025.csv), [audit-log.csv](docs/sample-outputs/audit-log.csv), [review-complete.PNG](docs/sample-outputs/review-complete.PNG))
+- Demo video (1 min 47 s, unlisted): [https://youtu.be/eYkYu9z4TjE](https://youtu.be/eYkYu9z4TjE)
 - GAIK Knowledge Curator evaluation: [docs/gaik-curator-evaluation.md](docs/gaik-curator-evaluation.md)
 - Context data (synthetic invoices): [data/invoices/](data/invoices/)
 
