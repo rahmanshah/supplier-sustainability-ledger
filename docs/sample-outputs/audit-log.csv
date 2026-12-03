@@ -1,0 +1,7 @@
+﻿When,Who,Figure,Decision,Reason,Detail,Figure id,At
+3 Dec 2026 13:24,Shah Rahman,Site B · 2025 · Total electricity 130.38 MWh,✓ Approved,"August has no invoice. The total covers 11 of 12 months only, as the app says.",,c:630a9b0d26,2026-12-03T11:24:45+00:00
+3 Dec 2026 13:24,Shah Rahman,Site B · 2025 · Scope 2 emissions 3.39 tCO2,✓ Approved,"Computed from the Site B total (11 of 12 months). CO2 only, location-based.",,c:54462d2885,2026-12-03T11:24:29+00:00
+3 Dec 2026 13:23,Shah Rahman,Site A · November 2025 · Electricity used 46 887.93 kWh,✓ Approved,"Invoice marks it ""(arvio)"": an estimated reading, with settlement on a later invoice. Kept as an estimate. To be replaced when the settled figure arrives.",,f:8fc525969e,2026-12-03T11:23:59+00:00
+3 Dec 2026 13:23,Shah Rahman,Site A · September 2025 · Electricity used 43 325.32 kWh,✓ Approved,"The price table lists 43 325,32 kWh on three rows. Only the headline says MWh, which is a unit error on the invoice. kWh is correct.",,f:281d2aa4b8,2026-12-03T11:23:45+00:00
+3 Dec 2026 13:23,Shah Rahman,Site A · March 2025 · Invoice total 5 301.57 EUR,✓ Approved,"Same original invoice. The ""(1)"" copy has the same total and is left out.",,f:8f1e073707,2026-12-03T11:23:28+00:00
+3 Dec 2026 13:22,Shah Rahman,Site A · March 2025 · Electricity used 47 453.27 kWh,✓ Approved,"Original March invoice. The file with ""(1)"" is an identical second copy and is left out. Line checked on page 1.",,f:c529efc86c,2026-12-03T11:22:41+00:00
