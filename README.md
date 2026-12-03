@@ -86,7 +86,7 @@ The AAIF Community Helsinki hackathon (3 December 2026) does not limit building 
 | 30 Nov (before the event) | Tried GAIK Solution Wizard V2 (hosted demo) on the same use case. It reached the same structure and, after corrections we asked for, matched ours (model reads, code checks and calculates, person approves); on one run over the 24 synthetic invoices its figures matched our answer key and its flags caught the planted faults. See [docs/gaik-wizard-trial.md](docs/gaik-wizard-trial.md). |
 | 30 Nov (before the event) | Stricter counting rule: a month counts only when it is clean or a person approved it; a total is replaced when one of its inputs is corrected. |
 | 30 Nov (before the event) | Review screen (Streamlit) rebuilt to the Claude Design handoff: totals on top, then pick a figure, check the evidence, decide; every decision logged; audit log and figures as CSV. |
-| 3 Dec (on the day) | _to be filled in_ |
+| 3 Dec (on the day) | Filled in the GenAI Product Canvas and wrote the use case specification. Ran a full review of the synthetic data (6 figures approved by a person, 3 left out) and saved the sample outputs. Found and fixed a Windows checkout problem: git rewrote the PDF line endings and the app crashed on load. A `.gitattributes` rule now prevents it. |
 
 All invoices in this repository are **synthetic**. Results on synthetic data are not real results.
 
