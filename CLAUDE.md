@@ -8,6 +8,16 @@ page and quote it came from, checked by code, approved by a person. Built on Lin
 - "LLMs read, rules decide": a model extracts facts; code checks and computes; ambiguity goes to a person, never guessed.
 - Every number is a row in the claim ledger (src/claims.py). Totals and Scope 2 are computed in code, never by a model.
 - A flag means "a person should look". Only a person's approval overrides a flag, and every edit is logged.
+- The edits table is append-only: never delete or update its rows. rebuild_computed replaces computed claims but
+  never touches edits.
+- Every edits row is written by ledger._write, so the figure snapshot (site, period, quantity, type, value, unit)
+  is always stored. Do not add another writer.
+- Do not infer "approved" from edits rows; use claims.status. review.approvals() also requires the decision's
+  snapshot to match the claim's current figure.
+- A computed claim keeps its id when only its value changes; earlier decisions applied to the earlier figure. The
+  audit log and History show the snapshot, not the current claim.
+- A ledger created before the snapshot column cannot be opened (ledger.OldSchemaError). No migration: move it aside
+  and load again.
 - Synthetic invoices only in the repo. Real invoices go in data/private/ (gitignored), and only redacted or
   anonymised copies are ever sent to an AI service. Never present synthetic results as real.
 - Never commit .env or data/model_calls/. Never print or log API keys.
@@ -36,7 +46,8 @@ page and quote it came from, checked by code, approved by a person. Built on Lin
 
 ## Layout
 - src/claims.py   the claim record: one row per figure, with where it came from and how far it is trusted
-- src/ledger.py   claim ledger: data/ledger.sqlite with the claims table and an append-only edit log
+- src/ledger.py   claim ledger: data/ledger.sqlite with the claims table and an append-only edit log (edits: each
+  row has a JSON snapshot of the figure after the change; no foreign key to claims)
 - src/sources.py  find a quote in a source PDF, page by page (whole-token matching, keeps minus signs)
 - src/numfmt.py   does a number appear in a piece of text, however the invoice formats it (Finnish and English)
 - src/checks.py   code checks on the claim ledger; a flag means "a person should look", never "wrong"

@@ -48,7 +48,9 @@ One row per figure (`src/claims.py`):
 | status | `open` → `code-checked` → `judge-approved` → `person-approved` |
 | flags | what the checks found: `quote_not_found`, `value_not_in_quote`, `unit_not_in_quote`, `source_missing`, `input_open`, … |
 
-A flag means "a person should look". Only a person's approval overrides a flag, and every edit is written to an append-only log (who, when, field, old and new value, why).
+A flag means "a person should look". Only a person's approval overrides a flag, and every edit is written to an append-only log (who, when, field, old and new value, why, and a snapshot of the figure right after the change: site, period, quantity, type, value, unit). No code deletes or rewrites a log row. The audit log and each figure's History show the figure that was decided on, not the figure as it is now.
+
+When an input of a total changes (for example, a person corrects a month), code recomputes the total. If only its value changes, it keeps its id, but an approval applies only to the figure it was given on: the recomputed figure is checked again like a new one, and if it is flagged, a person must decide again. Its History says "Figure changed from X to Y after an input changed; earlier decisions applied to the earlier figure".
 
 ## Run
 
@@ -66,6 +68,8 @@ uv run streamlit run src/app.py
 Once Streamlit is running, open http://localhost:8501. If port 8501 is busy, Streamlit picks the next free port (8502, ...) and prints the URL it uses.
 
 Everything here is synthetic. Running `load_curator.py` again on an existing ledger adds only figures not already in it.
+
+A ledger created before the edit log had its figure snapshot cannot be opened: the code raises `OldSchemaError`. There is no migration. Move `data/ledger.sqlite` aside and load again with the commands above.
 
 - `load_curator.py` loads the GAIK Curator's extracted figures for one site into the ledger as claims.
 - `check_ledger.py` runs the code checks and prints a summary of statuses and flags.
