@@ -516,6 +516,8 @@ UNIT_CONFLICT_DETAIL = re.compile(r"^(?P<file>.+) gives different units for the 
 VALUE_CONFLICT_DETAIL = re.compile(r"^(?P<file>.+) gives different values for the same figure \((?P<where>.+)\)$")
 IMPLAUSIBLE_MAGNITUDE_DETAIL = re.compile(r"^\S+ \S+ = [\d ]+ kWh, (?P<ratio>[\d,]+) times (?P<site>.+)'s median month "
                                           r"\((?P<med>[\d ]+) kWh\)(?:; read as .+ kWh it would fit)?$")
+# ...and checks.check_computed: the open inputs' ids, separated by ", ".
+INPUT_OPEN_DETAIL = re.compile(r"^inputs still open: (?P<ids>.+)$")
 
 
 def _suggest_source_missing(claims: list[Claim], c: Claim, flag: Flag) -> tuple[str, ...] | None:
@@ -594,6 +596,30 @@ def _suggest_implausible_magnitude(claims: list[Claim], c: Claim, flag: Flag) ->
     return (f"This figure is {m['ratio']} times {m['site']}'s median month ({m['med']} kWh).",)
 
 
+def _suggest_input_open(claims: list[Claim], c: Claim, flag: Flag) -> tuple[str, ...] | None:
+    """The open inputs the flag names, in its order, described in plain words. Ids not in `claims` are skipped."""
+    m = INPUT_OPEN_DETAIL.match(flag.detail)
+    if not m:
+        return None
+    by_id = {x.id: x for x in claims}
+    found = [by_id[i] for i in m["ids"].split(", ") if i in by_id]
+    if not found:
+        return None
+    return (f"Decide these first: {'; '.join(describe(x) for x in found)}.",)
+
+
+def _suggest_month_unresolved(claims: list[Claim], c: Claim, flag: Flag) -> tuple[str, ...] | None:
+    """The total's waiting months with the counting rule's own reason, worked out from `claims` the same way
+    totals.total_flags does (this site, months of this year)."""
+    if c.type != "computed" or c.quantity != "total_energy":
+        return None
+    _, unresolved = totals.choose(claims)
+    waiting = sorted((p, why) for (s, p), why in unresolved.items() if s == c.site and p.startswith(c.period))
+    if not waiting:
+        return None
+    return ("These months are not counted until a person decides:", *(f"{month_name(p)}: {why}" for p, why in waiting))
+
+
 # flag code -> rule. A flag whose code is not here gets no suggestion. duplicate_invoice, estimated_reading and
 # input_missing have none on purpose (tests/test_suggestions.py says why).
 _SUGGEST: dict[str, Callable[[list[Claim], Claim, Flag], tuple[str, ...] | None]] = {
@@ -606,6 +632,8 @@ _SUGGEST: dict[str, Callable[[list[Claim], Claim, Flag], tuple[str, ...] | None]
     "unit_conflict": _suggest_unit_conflict,
     "value_conflict": _suggest_value_conflict,
     "implausible_magnitude": _suggest_implausible_magnitude,
+    "input_open": _suggest_input_open,
+    "month_unresolved": _suggest_month_unresolved,
 }
 
 

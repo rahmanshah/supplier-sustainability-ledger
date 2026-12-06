@@ -5,6 +5,7 @@ tmp_path (the `con` fixture); data/ledger.sqlite is never opened.
 """
 import hashlib
 import inspect
+import re
 
 import pytest
 
@@ -122,7 +123,7 @@ def test_quote_ambiguous_gives_the_number_of_matching_lines(con, tmp_path):
 def test_a_detail_in_an_unknown_format_gives_no_suggestion():
     odd = [Flag(code=code, detail="something the checks never write") for code in
            ("source_missing", "page_out_of_range", "quote_not_found", "quote_ambiguous",
-            "unit_conflict", "value_conflict", "implausible_magnitude")]
+            "unit_conflict", "value_conflict", "implausible_magnitude", "input_open", "month_unresolved")]
     good = Flag(code="page_out_of_range", detail="p.9 but site-a-2026-03.pdf has 2 pages")
     c = fact(page=9).model_copy(update={"flags": [*odd, good], "status": "open"})
     got = review.suggestions([c], c, "needs")                          # must not raise
@@ -150,6 +151,9 @@ def test_detail_formats_the_suggestions_rely_on(con, tmp_path, invoice_pdf):
     cases += [(mwh, "unit_conflict", review.UNIT_CONFLICT_DETAIL), (kwh, "unit_conflict", review.UNIT_CONFLICT_DETAIL),
               (low, "value_conflict", review.VALUE_CONFLICT_DETAIL), (high, "value_conflict", review.VALUE_CONFLICT_DETAIL),
               (odd, "implausible_magnitude", review.IMPLAUSIBLE_MAGNITUDE_DETAIL)]
+    waits = Claim.new(type="computed", method="computed", site="Site Q", period="2026", quantity="total_energy",
+                      value=1.0, unit="MWh", inputs=[cases[0][0].id, cases[1][0].id])    # two open facts
+    cases.append((waits, "input_open", review.INPUT_OPEN_DETAIL))
     ledger.insert(con, months)                                          # checked against, not pinned themselves
     ledger.insert(con, [claim for claim, _, _ in cases])
     checks.run_checks(con, tmp_path)
@@ -288,6 +292,76 @@ def test_duplicate_estimated_and_input_missing_have_no_suggestion(con, tmp_path)
             assert state[c.id] == "needs", (code, state[c.id])
             assert code not in [s.code for s in review.suggestions(claims, c, "needs")], code
     assert snapshot(con, tmp_path) == before
+
+
+# --- computed claims: what has to be decided first ----------------------------------------------------------------
+
+def suggest_for(con, tmp_path, claims, c):
+    """review.suggestions for c in its real state; the ledger must be unchanged around the call."""
+    state = review.states(claims)[c.id]
+    before = snapshot(con, tmp_path)
+    got = review.suggestions(claims, c, state)
+    assert snapshot(con, tmp_path) == before, "review.suggestions changed the ledger"
+    return got, state
+
+
+def test_input_open_names_the_open_inputs_in_plain_words(con, tmp_path, invoice_pdf):
+    claims = setup(con, tmp_path, skip=(8,), dup=(3,))
+    scope2 = next(c for c in claims if c.quantity == "scope2_location_based")
+    assert [f.code for f in scope2.flags] == ["input_open"], "setup: Scope 2 waits for its total"
+    got, state = suggest_for(con, tmp_path, claims, scope2)
+    assert state == "needs"
+    assert lines_by_code(got) == [("input_open", ("Decide these first: Total electricity · Site A · 2025.",))]
+    assert_not_choosing(got)
+
+    # A total whose own month figures are open: the yearly totals the code builds never count an open month, so this
+    # total is hand-built (as in tests/test_checks.py); its input_open flag comes from the real checks.
+    # Its own site, so these months are not judged against Site A's 2025 months (that would flag `ok` too).
+    ok = fact(site="Site T", period="2026-03")
+    bad = fact(site="Site T", value=1.0, period="2026-04")                   # value not in its quote, so open
+    total = Claim.new(type="computed", method="computed", site="Site T", period="2026", quantity="total_energy",
+                      value=12.34667, unit="MWh", inputs=[ok.id, bad.id])
+    ledger.insert(con, [ok, bad, total])
+    checks.run_checks(con, tmp_path)
+    claims = ledger.all_claims(con)
+    total = next(c for c in claims if c.id == total.id)
+    assert total.flags[0].code == "input_open" and bad.id in total.flags[0].detail
+    got, state = suggest_for(con, tmp_path, claims, total)
+    assert state == "needs" and got[0] == review.Suggestion(
+        code="input_open", lines=("Decide these first: Electricity used · Site T · April 2026.",))
+    assert_not_choosing(got)
+
+
+def test_month_unresolved_lists_each_waiting_month_with_its_reason(con, tmp_path):
+    claims = setup(con, tmp_path, skip=(8,), dup=(3, 6))                # March and June are each in two files
+    total = next(c for c in claims if c.quantity == "total_energy")
+    assert "month_unresolved" in [f.code for f in total.flags]
+    got, state = suggest_for(con, tmp_path, claims, total)
+    assert state == "needs"
+    assert [s for s in got if s.code == "month_unresolved"] == [review.Suggestion(code="month_unresolved", lines=(
+        "These months are not counted until a person decides:",
+        "March: 2 claims and none is person-approved",
+        "June: 2 claims and none is person-approved"))]
+    assert_not_choosing(got)
+
+
+def test_month_unresolved_agrees_with_the_flag_detail(con, tmp_path):
+    claims = setup(con, tmp_path, skip=(8,), dup=(3, 6))
+    total = next(c for c in claims if c.quantity == "total_energy")
+    detail = next(f.detail for f in total.flags if f.code == "month_unresolved")
+    named = re.findall(r"(\d{4}-\d{2}) \(", detail)                     # "2025-03 (2 claims and ...)"
+    got, _ = suggest_for(con, tmp_path, claims, total)
+    lines = next(s.lines for s in got if s.code == "month_unresolved")
+    assert named == ["2025-03", "2025-06"]
+    assert [line.split(":")[0] for line in lines[1:]] == [review.month_name(p) for p in named]
+
+
+def test_input_open_with_ids_not_in_claims_gives_no_suggestion():
+    total = Claim.new(type="computed", method="computed", site="Site A", period="2025", quantity="total_energy",
+                      value=1.0, unit="MWh", inputs=["f:doesnotexist"])
+    total = total.model_copy(update={"status": "open", "flags": [
+        Flag(code="input_open", detail="inputs still open: f:doesnotexist, f:alsonothere")]})
+    assert review.suggestions([total], total, "needs") == []               # must not raise
 
 
 def test_suggestions_are_empty_unless_the_state_is_needs(con, tmp_path, invoice_pdf):
