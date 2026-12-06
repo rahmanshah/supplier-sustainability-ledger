@@ -647,11 +647,51 @@ def suggestions(claims: list[Claim], c: Claim, state: str) -> list[Suggestion]:
         return []
     out = []
     for flag in c.flags:
+        if flag.code == "month_missing":                 # returns data (the missing periods) as well as a line
+            missing = _missing_month_suggestion(claims, c)
+            if missing:
+                out.append(missing)
+            continue
         rule = _SUGGEST.get(flag.code)
         lines = rule(claims, c, flag) if rule else None
         if lines:
             out.append(Suggestion(code=flag.code, lines=lines))
     return out
+
+
+def _missing_month_suggestion(claims: list[Claim], c: Claim) -> Suggestion | None:
+    """For a yearly total: the months with no invoice figure at all, from months() (not from the flag's detail)."""
+    if c.type != "computed" or c.quantity != "total_energy":
+        return None
+    gone = [m["period"] for m in months(claims, c) if m["kind"] == "missing"]
+    if not gone:
+        return None
+    return Suggestion(code="month_missing", missing=tuple(gone),
+                      lines=(f"Ask the supplier for the missing invoice for {_join([month_name(p) for p in gone])}.",))
+
+
+def supplier_request(site: str, year: str, periods: list[str], supplier: str = "") -> str:
+    """A request for a missing invoice, from a fixed template. Pure: the supplier name is whatever the person typed
+    on screen; it is put on one line and never stored. The person's own name is left as a placeholder."""
+    when = f"{_join([month_name(p) for p in periods])} {year}"
+    to = " ".join(supplier.split()) or "[supplier name]"
+    return "\n".join([
+        f"Subject: Missing electricity invoice: {site}, {when}",
+        "",
+        f"To: {to}",
+        "",
+        "Hello,",
+        "",
+        f"We cannot find the electricity invoice for {site} for {when}. Could you send us the missing invoice, "
+        "or tell us if none was issued for that period?",
+        "",
+        f"Site: {site}",
+        "Metering point ID: [add the metering point ID]",
+        f"Period: {when}",
+        "",
+        "Thank you.",
+        "[your name]",
+    ])
 
 
 ROW_NOTE = {

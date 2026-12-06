@@ -364,6 +364,73 @@ def test_input_open_with_ids_not_in_claims_gives_no_suggestion():
     assert review.suggestions([total], total, "needs") == []               # must not raise
 
 
+# --- a missing month: a request to the supplier, from a fixed template --------------------------------------------
+
+def request_text(site, when, to):
+    """The template, written out line by line here so the test does not share code with review.supplier_request."""
+    return "\n".join([
+        f"Subject: Missing electricity invoice: {site}, {when}",
+        "",
+        f"To: {to}",
+        "",
+        "Hello,",
+        "",
+        f"We cannot find the electricity invoice for {site} for {when}. Could you send us the missing invoice, "
+        "or tell us if none was issued for that period?",
+        "",
+        f"Site: {site}",
+        "Metering point ID: [add the metering point ID]",
+        f"Period: {when}",
+        "",
+        "Thank you.",
+        "[your name]",
+    ])
+
+
+def test_supplier_request_is_the_fixed_template():
+    assert review.supplier_request("Site B", "2025", ["2025-08"]) == request_text("Site B", "August 2025",
+                                                                               "[supplier name]")
+    assert review.supplier_request("Site B", "2025", ["2025-08"], "Example Energy Oy") == request_text(
+        "Site B", "August 2025", "Example Energy Oy")
+    assert not review.supplier_request("Site B", "2025", ["2025-08"]).endswith("\n")
+
+
+def test_supplier_request_joins_several_months():
+    text = review.supplier_request("Site B", "2025", ["2025-06", "2025-07", "2025-08"])
+    assert text == request_text("Site B", "June, July and August 2025", "[supplier name]")
+    assert text.splitlines()[0] == "Subject: Missing electricity invoice: Site B, June, July and August 2025"
+    assert "Period: June, July and August 2025" in text.splitlines()
+
+
+def test_supplier_name_is_collapsed_to_one_line():
+    text = review.supplier_request("Site B", "2025", ["2025-08"], "  Example\n Energy    Oy \n")
+    assert "To: Example Energy Oy" in text.splitlines()
+    assert review.supplier_request("Site B", "2025", ["2025-08"], " \n\t ") == request_text(
+        "Site B", "August 2025", "[supplier name]")                          # only whitespace: the placeholder
+
+
+def test_month_missing_suggestion_lists_the_missing_periods(con, tmp_path):
+    claims = setup(con, tmp_path, skip=(8,))                              # Site A has no August invoice
+    total = next(c for c in claims if c.quantity == "total_energy")
+    assert "month_missing" in [f.code for f in total.flags]
+    got, state = suggest_for(con, tmp_path, claims, total)
+    assert state == "needs"
+    assert [s for s in got if s.code == "month_missing"] == [review.Suggestion(
+        code="month_missing", lines=("Ask the supplier for the missing invoice for August.",), missing=("2025-08",))]
+    assert_not_choosing(got)
+    others = [c for c in claims if c.id != total.id]                       # month figures, Scope 2, the factor
+    assert not any(s.code == "month_missing" for c in others for s in review.suggestions(claims, c, "needs"))
+    assert review.suggestions(claims, total, "approved") == []
+
+
+def test_supplier_request_is_pure(con, tmp_path):
+    assert not {"con", "path", "base"} & set(inspect.signature(review.supplier_request).parameters)
+    setup(con, tmp_path, skip=(8,))
+    before = snapshot(con, tmp_path)
+    review.supplier_request("Site A", "2025", ["2025-08"], "Example Energy Oy")
+    assert snapshot(con, tmp_path) == before
+
+
 def test_suggestions_are_empty_unless_the_state_is_needs(con, tmp_path, invoice_pdf):
     got, state, _ = flagged(con, tmp_path, fact(page=9))
     assert state == "needs" and got, "setup: a flagged figure that needs a decision has a suggestion"
