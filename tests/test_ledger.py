@@ -114,6 +114,22 @@ def test_connect_refuses_a_ledger_with_the_old_edits_schema(tmp_path):
         ledger.connect(old)
 
 
+def test_a_read_only_connection_cannot_write_and_still_refuses_an_old_schema(tmp_path):
+    path = tmp_path / "ledger.sqlite"
+    ledger.create(path).close()
+    ro = ledger.connect(path, read_only=True)
+    assert ro.execute("SELECT count(*) FROM claims").fetchone()[0] == 0
+    with pytest.raises(sqlite3.OperationalError, match="readonly"):
+        ro.execute("INSERT INTO edits (claim_id, field, who, at, figure) VALUES ('x', 'f', 'w', 'now', '{}')")
+    ro.close()
+    old = tmp_path / "old.sqlite"
+    raw = sqlite3.connect(old)
+    raw.executescript("CREATE TABLE edits (id INTEGER PRIMARY KEY, claim_id TEXT, field TEXT);")
+    raw.close()
+    with pytest.raises(ledger.OldSchemaError):
+        ledger.connect(old, read_only=True)
+
+
 def test_connect_still_accepts_a_missing_or_empty_file(tmp_path):
     ledger.connect(tmp_path / "new.sqlite").close()                           # missing: created, as before
     empty = tmp_path / "empty.sqlite"

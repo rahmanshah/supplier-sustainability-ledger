@@ -12,6 +12,7 @@ from pathlib import Path
 
 import streamlit as st
 
+import export_json
 import ledger
 import review
 
@@ -355,7 +356,7 @@ def decide(con, claims, edits, c, state, who, year, shown_ids, advance):
 
 # --- nothing left to decide -------------------------------------------------------------------------------------------
 
-def empty_state(claims, edits, year):
+def empty_state(claims, everything, edits, year):
     summary = review.summary(claims)
     energy = [card for card in review.totals_cards(claims) if card["count_text"]]
     complete = bool(energy) and all(card["count"] == 12 for card in energy)
@@ -367,12 +368,17 @@ def empty_state(claims, edits, year):
                          "Some months have no invoice and were approved as incomplete. See the totals above. ") +
                         f"{summary['approved']} figures were approved by a person and {summary['checked']} were checked "
                         f"by code. Every decision is in the audit log.")
-            first, second = st.columns(2)
+            first, second, third = st.columns(3)
             with first:
                 st.button("Show all figures", on_click=show_all, width="stretch")
             with second:
                 st.download_button(f"Download the {year} figures (CSV)", data=review.figures_csv(claims),
                                    file_name=f"figures-{year}.csv", mime="text/csv", type="primary", width="stretch")
+            with third:
+                if year:                                    # no year only when the ledger has no figures at all
+                    st.download_button("Download figures (JSON)",
+                                       data=export_json.to_bytes(export_json.figures_json(everything, edits, year)),
+                                       file_name=f"figures-{year}.json", mime="application/json", width="stretch")
         rows = review.audit_rows(edits, claims)[:6]
         if rows:
             st.markdown("**Latest decisions in the audit log**")
@@ -407,7 +413,7 @@ def main():
     approved = review.approvals(edits, everything)
     needs = review.queue(claims)
     if not needs and (st.session_state.get("filter") or "needs") == "needs" and not st.session_state.get("query", "").strip():
-        empty_state(claims, edits, year)
+        empty_state(claims, everything, edits, year)
         return
 
     left, right = st.columns([0.32, 0.68])

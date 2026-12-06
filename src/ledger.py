@@ -97,8 +97,10 @@ def _check_schema(con: sqlite3.Connection, path) -> None:
             "regenerated with the current code.")
 
 
-def connect(path: Path = DB) -> sqlite3.Connection:
-    con = sqlite3.connect(path)
+def connect(path: Path = DB, read_only: bool = False) -> sqlite3.Connection:
+    """Open a ledger. With read_only, SQLite opens the file in mode=ro: nothing can be written, and a missing file is
+    an error instead of being created."""
+    con = sqlite3.connect(Path(path).resolve().as_uri() + "?mode=ro", uri=True) if read_only else sqlite3.connect(path)
     con.row_factory = sqlite3.Row
     con.execute("PRAGMA foreign_keys = ON")
     _check_schema(con, path)

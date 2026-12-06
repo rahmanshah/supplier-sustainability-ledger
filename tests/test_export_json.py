@@ -1,11 +1,12 @@
 """The JSON export of a year's figures (src/export_json.py). Every ledger lives in tmp_path; data/ledger.sqlite is
 never opened."""
 import csv
+import hashlib
 import io
 import json
 import math
+import sqlite3
 from datetime import datetime, timezone
-from pathlib import Path
 
 import pytest
 
@@ -50,7 +51,10 @@ def test_a_fully_reviewed_year_is_complete_and_its_totals_are_those_the_code_bui
     assert site["site"] == "Site A" and total["value"] == built[("Site A", "total_energy")].value
     assert total["months_counted"] == [ledger.get(con, i).period for i in built[("Site A", "total_energy")].inputs]
     assert total["months_counted"] == [f"2025-{m:02d}" for m in range(1, 13)]
-    assert total["months_waiting"] == [] and total["months_left_out"] == ["2025-03"]
+    copy_id = next(c.id for c in claims if c.source_file == "03 (1).pdf")
+    assert total["months_waiting"] == [] and total["figures_left_out"] == [{"claim_id": copy_id, "period": "2025-03"}]
+    assert "months_left_out" not in total
+    assert doc["totals_current"] is True
     assert site["scope2"]["value"] == built[("Site A", "scope2_location_based")].value
     assert site["scope2"]["inputs"] == [total["claim_id"], doc["emission_factor"]["claim_id"]]
 
@@ -61,6 +65,32 @@ def test_a_fully_reviewed_year_is_complete_and_its_totals_are_those_the_code_bui
     assert all(f["counted"] is None for f in doc["figures"] if f not in monthly)
     copy = next(f for f in monthly if f["source"]["file"] == "03 (1).pdf")
     assert copy["counted"] is False and copy["state"] == "left_out"
+
+
+def test_a_month_counted_through_an_approved_copy_lists_the_other_file_as_left_out(con, tmp_path):
+    claims = setup(con, tmp_path, dup=(3,))
+    copy = next(c for c in claims if c.source_file == "03 (1).pdf")
+    original = next(c for c in claims if c.source_file == "03.pdf")
+    review.approve(con, tmp_path, copy.id, "Reviewer R", "Checked the figure against the invoice page.")
+    doc = export(con)
+    total = doc["sites"][0]["total_electricity"]
+    assert "2025-03" in total["months_counted"] and len(total["months_counted"]) == 12
+    assert total["figures_left_out"] == [{"claim_id": original.id, "period": "2025-03"}]
+    assert (figure(doc, copy.id)["counted"], figure(doc, original.id)["counted"]) == (True, False)
+    assert figure(doc, original.id)["state"] == "left_out" and doc["complete"] is True
+
+
+def test_totals_not_rebuilt_after_a_change_are_not_current_and_the_year_is_not_complete(con, tmp_path):
+    reviewed_year(con, tmp_path)
+    assert export(con)["totals_current"] is True and export(con)["complete"] is True
+    june = next(c for c in ledger.all_claims(con) if c.type == "fact" and c.period == "2025-06")
+    ledger.edit(con, june.id, {"value": june.value + 100}, who="Corrector B", reason="meter reading fix")  # no rebuild
+    claims = ledger.all_claims(con)
+    assert review.queue(claims) == [], "setup: nothing needs a decision, only the totals are stale"
+    doc = export(con)
+    assert doc["totals_current"] is False and doc["complete"] is False
+    ledger.rebuild_computed(con, totals.build_totals(claims))
+    assert export(con)["totals_current"] is True
 
 
 def test_a_year_with_decisions_pending_is_not_complete(con, tmp_path):
@@ -162,3 +192,80 @@ def test_checks_run_by_code_are_not_decisions(con, tmp_path):
     doc = export(con)
     assert doc["decisions"] and all(d["who"] != "code" for d in doc["decisions"])
     assert [d["who"] for d in doc["decisions"]] == ["Reviewer R"]
+
+
+# --- the command line: python src/export_json.py --ledger ... --year ... [--out FILE] [--require-complete] ---------
+
+def cli(path, *more):
+    return export_json.main(["--ledger", str(path), "--year", "2025", *more])
+
+
+def ledger_files(tmp_path):
+    """The ledger and any journal SQLite may leave beside it, with a hash of each."""
+    return {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in tmp_path.glob("ledger.sqlite*")}
+
+
+def without_time(doc):
+    return {k: v for k, v in doc.items() if k != "exported_at"}
+
+
+def test_cli_with_a_missing_ledger_returns_2_and_creates_no_file(tmp_path, capsys):
+    path, out = tmp_path / "ledger.sqlite", tmp_path / "figures.json"
+    assert cli(path, "--out", str(out)) == 2
+    err = capsys.readouterr().err
+    assert not path.exists() and not out.exists() and list(tmp_path.iterdir()) == []
+    assert str(path) in err and "load_curator.py" in err, err
+
+
+def test_cli_refuses_an_old_schema_ledger_with_the_existing_message(tmp_path, capsys):
+    path = tmp_path / "ledger.sqlite"
+    raw = sqlite3.connect(path)
+    raw.executescript("CREATE TABLE claims (id TEXT PRIMARY KEY);"
+                      "CREATE TABLE edits (id INTEGER PRIMARY KEY, claim_id TEXT, field TEXT, old_value TEXT,"
+                      " new_value TEXT, who TEXT, reason TEXT, at TEXT);")
+    raw.close()
+    before = ledger_files(tmp_path)
+    assert cli(path) == 2
+    assert "older ledger schema" in capsys.readouterr().err and ledger_files(tmp_path) == before
+
+
+def test_cli_export_leaves_the_ledger_file_byte_identical(con, tmp_path, capsysbinary):
+    reviewed_year(con, tmp_path)
+    con.close()
+    before = ledger_files(tmp_path)
+    assert cli(tmp_path / "ledger.sqlite") == 0
+    out = capsysbinary.readouterr()
+    assert ledger_files(tmp_path) == before                              # no write, no journal file left behind
+    assert not out.out.startswith(b"\xef\xbb\xbf") and json.loads(out.out)["complete"] is True   # UTF-8, no BOM
+    assert out.err == b""
+
+
+def test_cli_require_complete_on_an_incomplete_year_returns_1_and_writes_nothing(con, tmp_path, capsysbinary):
+    claims = setup(con, tmp_path, skip=(8,), dup=(3,))
+    con.close()
+    out = tmp_path / "figures.json"
+    assert cli(tmp_path / "ledger.sqlite", "--out", str(out), "--require-complete") == 1
+    got = capsysbinary.readouterr()
+    assert not out.exists() and got.out == b""
+    n = len(review.queue(claims))
+    assert got.err.decode().strip() == f"{n} figures still need a decision; the export has complete=false"
+
+
+def test_cli_exports_an_incomplete_year_and_says_so_in_one_line(con, tmp_path, capsysbinary):
+    claims = setup(con, tmp_path, skip=(8,), dup=(3,))
+    assert cli(tmp_path / "ledger.sqlite") == 0
+    got = capsysbinary.readouterr()
+    assert json.loads(got.out)["complete"] is False
+    assert got.err.decode().splitlines() == [f"{len(review.queue(claims))} figures still need a decision; "
+                                             "the export has complete=false"]
+
+
+def test_cli_out_writes_the_same_json_as_figures_json(con, tmp_path, capsys):
+    reviewed_year(con, tmp_path)
+    out = tmp_path / "export" / "figures.json"
+    out.parent.mkdir()
+    assert cli(tmp_path / "ledger.sqlite", "--out", str(out)) == 0
+    assert capsys.readouterr().out == ""                                 # the JSON went to the file, not stdout
+    written = json.loads(out.read_bytes().decode("utf-8"))
+    assert without_time(written) == without_time(export(con))
+    assert datetime.fromisoformat(written["exported_at"]).tzinfo is not None

@@ -1,6 +1,9 @@
 """Smoke test of src/app.py without Streamlit: a stand-in module records every call the screen makes and plays the
 reviewer (types a name, presses a button). This proves the screen's own code runs and drives the ledger; it does not
 prove how real Streamlit draws it. For that, run `uv run streamlit run src/app.py` and look."""
+import csv
+import io
+import json
 import runpy
 import sys
 from pathlib import Path
@@ -249,3 +252,27 @@ def test_when_nothing_needs_a_decision_it_says_so_and_offers_the_figures(tmp_pat
     figures = next(c for c in st.download_button.call_args_list if "figures" in c.args[0])
     assert figures.kwargs["file_name"] == "figures-2025.csv" and b"Electricity used" in figures.kwargs["data"]
     assert not any("STEP 1" in t for t in texts(st, "markdown"))    # the workflow is replaced, as in the design
+
+
+def downloads(st):
+    return {c.args[0]: c.kwargs for c in st.download_button.call_args_list if c.args}
+
+
+def test_when_nothing_needs_a_decision_it_also_offers_the_figures_as_json(tmp_path, monkeypatch):
+    make_workspace(tmp_path, monkeypatch)                           # twelve clean months
+    st = make_stub()
+    run_app(monkeypatch, st)
+    got = downloads(st)
+    js, csv_ = got["Download figures (JSON)"], got["Download the 2025 figures (CSV)"]
+    assert js["file_name"] == "figures-2025.json" and js["mime"] == "application/json"
+    doc = json.loads(js["data"])
+    assert doc["year"] == 2025 and doc["complete"] is True and doc["totals_current"] is True
+    rows = list(csv.DictReader(io.StringIO(csv_["data"].decode("utf-8-sig"))))
+    assert len(doc["figures"]) == len(rows) == 15                   # 12 months, total, Scope 2, factor
+
+
+def test_the_json_download_is_offered_only_where_the_csv_is(workspace, monkeypatch):
+    st = make_stub()
+    run_app(monkeypatch, st)                                        # figures still need a decision
+    got = downloads(st)
+    assert "Download figures (JSON)" not in got and not any("figures (CSV)" in k for k in got)
