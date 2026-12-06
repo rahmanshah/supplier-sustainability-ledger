@@ -255,6 +255,18 @@ def test_implausible_magnitude_gives_ratio_and_median(con, tmp_path):
     assert_not_choosing(got)
 
 
+def test_implausible_magnitude_far_below_the_median_gives_no_suggestion(con, tmp_path):
+    """The check rounds the ratio to a whole number, so a month far below the median reads "0 times" in its detail.
+    Repeating that would mislead, so there is no suggestion. The flag is real (made by the checks)."""
+    q = "Sähkön kulutus 1,0 kWh"
+    make_pdf(tmp_path / "05.pdf", [[q]])
+    tiny = fact(period="2025-05", value=1.0, source_file="05.pdf", page=1, quote=q)
+    got, state, flags = flagged(con, tmp_path, tiny, *month_claims(tmp_path, skip=(5,)))
+    assert state == "needs" and [f.code for f in flags] == ["implausible_magnitude"]
+    assert ", 0 times Site A's median month" in flags[0].detail, f"setup: {flags[0].detail!r}"
+    assert "implausible_magnitude" not in [s.code for s in got]
+
+
 def test_duplicate_estimated_and_input_missing_have_no_suggestion(con, tmp_path):
     """All three flags are real (made by the checks). The duplicate has no suggestion on purpose: any suggestion
     would favour one copy (the wording was made neutral on 6 Dec 2026)."""

@@ -586,9 +586,10 @@ def _suggest_value_conflict(claims: list[Claim], c: Claim, flag: Flag) -> tuple[
 
 
 def _suggest_implausible_magnitude(claims: list[Claim], c: Claim, flag: Flag) -> tuple[str, ...] | None:
-    """Only the ratio and the median: the "read as ... kWh" part is already in _problem's what-to-do text."""
+    """Only the ratio and the median: the "read as ... kWh" part is already in _problem's what-to-do text. The check
+    rounds the ratio to a whole number, so a figure far below the median reads "0 times": no suggestion then."""
     m = IMPLAUSIBLE_MAGNITUDE_DETAIL.match(flag.detail)
-    if not m:
+    if not m or int(m["ratio"].replace(",", "")) == 0:
         return None
     return (f"This figure is {m['ratio']} times {m['site']}'s median month ({m['med']} kWh).",)
 
