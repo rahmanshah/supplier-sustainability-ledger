@@ -11,9 +11,12 @@ from unittest.mock import MagicMock
 
 import pytest
 
+import re
+
 import ledger
 import review
 import totals
+from conftest import fact, make_pdf
 from test_review import REF, month_claims
 
 APP = Path(__file__).resolve().parent.parent / "src" / "app.py"
@@ -276,3 +279,162 @@ def test_the_json_download_is_offered_only_where_the_csv_is(workspace, monkeypat
     run_app(monkeypatch, st)                                        # figures still need a decision
     got = downloads(st)
     assert "Download figures (JSON)" not in got and not any("figures (CSV)" in k for k in got)
+
+
+# --- Step 3: the suggestion (rule-based) box ------------------------------------------------------------------------
+
+STEP_3 = ":blue[**STEP 3 · DECIDE**]"
+
+
+def make_review_workspace(tmp_path, monkeypatch, extra=()):
+    """Site A's year: March in two files, no August invoice, and September printed as 1009,0 MWh (an unusual size).
+    File names and quotes are plain, so nothing on screen comes from the data by chance. Returns (folder, September)."""
+    q = "Sähkön kulutus 1009,0 MWh"
+    make_pdf(tmp_path / "09.pdf", [[q]])
+    september = fact(period="2025-09", value=1009.0, unit="MWh", source_file="09.pdf", page=1, quote=q)
+    claims = month_claims(tmp_path, skip=(8, 9), dup=(3,)) + [september, *extra,
+                                                             totals.factor_claim("2025", 26.0, REF, "test factor")]
+    (tmp_path / "data").mkdir()
+    con = ledger.create(tmp_path / "data" / "ledger.sqlite")
+    ledger.insert(con, claims)
+    review.refresh(con, tmp_path)
+    con.close()
+    monkeypatch.chdir(tmp_path)
+    return tmp_path, september
+
+
+def current(ws, claim_id):
+    con = open_con(ws)
+    claims = ledger.all_claims(con)
+    con.close()
+    return claims, next(c for c in claims if c.id == claim_id)
+
+
+def first_index(st, name, test):
+    """Position of the first st.<name>(...) call that passes `test`, in the order the screen made its calls."""
+    return next(i for i, c in enumerate(st.mock_calls) if c[0] == name and test(c))
+
+
+def strings(obj):
+    """Every string passed to the screen, also inside lists and table rows."""
+    if isinstance(obj, str):
+        return [obj]
+    if isinstance(obj, dict):
+        return [s for v in obj.values() for s in strings(v)]
+    if isinstance(obj, (list, tuple)):
+        return [s for v in obj for s in strings(v)]
+    return []
+
+
+def rendered(st):
+    return [s for c in st.mock_calls for s in strings(list(c[1]) + list(c[2].values()))]
+
+
+def test_a_flagged_figure_shows_a_rule_based_suggestion_in_step_3(tmp_path, monkeypatch):
+    ws, september = make_review_workspace(tmp_path, monkeypatch)
+    claims, c = current(ws, september.id)
+    [hint] = [s for s in review.suggestions(claims, c, "needs") if s.code == "implausible_magnitude"]
+    assert hint.lines[0].startswith("This figure is ") and "median month" in hint.lines[0]
+    st = make_stub(state={"selected": september.id})
+    run_app(monkeypatch, st)
+    assert st.session_state["selected"] == september.id
+    step3 = first_index(st, "markdown", lambda c: c[1] and c[1][0] == STEP_3)
+    label = first_index(st, "caption", lambda c: c[1] and c[1][0] == review.SUGGESTION_LABEL)
+    line = first_index(st, "markdown", lambda c: c[1] and c[1][0] == review.md_escape(hint.lines[0]))
+    control = first_index(st, "segmented_control", lambda c: c[2].get("key") == f"mode_{september.id}")
+    assert step3 < label < line < control
+
+
+def test_a_duplicate_shows_no_suggestion(tmp_path, monkeypatch):
+    ws, _ = make_review_workspace(tmp_path, monkeypatch)
+    claims, _ = current(ws, _.id)
+    copy = next(c for c in claims if c.source_file == "03 (1).pdf")
+    assert [f.code for f in copy.flags] == ["duplicate_invoice"]
+    st = make_stub(state={"selected": copy.id})
+    run_app(monkeypatch, st)
+    assert st.session_state["selected"] == copy.id and STEP_3 in texts(st, "markdown")
+    assert review.SUGGESTION_LABEL not in texts(st, "caption")
+
+
+def test_a_checked_or_approved_figure_shows_no_suggestion_box(tmp_path, monkeypatch):
+    ws, _ = make_review_workspace(tmp_path, monkeypatch)
+    con = open_con(ws)
+    claims = ledger.all_claims(con)
+    original = next(c for c in claims if c.source_file == "03.pdf")
+    review.approve(con, ws, original.id, "shah", "Checked the figure against the invoice page.")
+    claims = ledger.all_claims(con)
+    con.close()
+    january = next(c for c in claims if c.source_file == "01.pdf")
+    state = review.states(claims)
+    assert (state[january.id], state[original.id]) == ("checked", "approved")
+    for c in (january, original):
+        st = make_stub(inputs={"filter": "all"}, state={"selected": c.id, "filter": "all"})
+        run_app(monkeypatch, st)
+        assert st.session_state["selected"] == c.id and STEP_3 in texts(st, "markdown")
+        assert review.SUGGESTION_LABEL not in texts(st, "caption"), state[c.id]
+
+
+def test_suggestion_text_is_escaped(tmp_path, monkeypatch):
+    gone = fact(site="Site M", period="2025-01", source_file="inv_*march*_x.pdf")     # no such file: source_missing
+    ws, _ = make_review_workspace(tmp_path, monkeypatch, extra=[gone])
+    claims, c = current(ws, gone.id)
+    [hint] = review.suggestions(claims, c, "needs")
+    assert hint.lines == ("The ledger expects the file at inv_*march*_x.pdf.",)
+    st = make_stub(state={"selected": gone.id})
+    run_app(monkeypatch, st)
+    shown = texts(st, "markdown")
+    assert review.md_escape(hint.lines[0]) in shown and hint.lines[0] not in shown
+    assert "inv\\_\\*march\\*\\_x.pdf" in review.md_escape(hint.lines[0])
+
+
+def test_no_ai_or_agent_wording_on_screen(tmp_path, monkeypatch):
+    ws, september = make_review_workspace(tmp_path, monkeypatch)
+    claims, _ = current(ws, september.id)
+    copy = next(c for c in claims if c.source_file == "03 (1).pdf")
+    total = next(c for c in claims if c.quantity == "total_energy")
+    assert {f.code for f in total.flags} >= {"month_missing", "month_unresolved"}
+    seen = []
+    for figure in (september, copy, total):
+        st = make_stub(state={"selected": figure.id})
+        run_app(monkeypatch, st)
+        assert st.session_state["selected"] == figure.id
+        seen += rendered(st)
+    assert review.SUGGESTION_LABEL in seen, "setup: a suggestion box was shown"
+    found = sorted({s for s in seen if re.search(r"\bAI\b", s) or re.search(r"agent", s, re.IGNORECASE)})
+    assert found == [], found
+
+
+def test_suggestion_box_writes_nothing_to_session_state(tmp_path, monkeypatch):
+    ws, september = make_review_workspace(tmp_path, monkeypatch)
+    with_box = make_stub(state={"selected": september.id})
+    run_app(monkeypatch, with_box)
+    assert review.SUGGESTION_LABEL in texts(with_box, "caption"), "setup: the box was shown"
+    monkeypatch.setattr(review, "suggestions", lambda *a, **k: [])
+    without = make_stub(state={"selected": september.id})
+    run_app(monkeypatch, without)
+    assert review.SUGGESTION_LABEL not in texts(without, "caption")
+    assert set(with_box.session_state) == set(without.session_state)
+
+
+def test_correction_form_defaults_are_the_figures_own_fields(tmp_path, monkeypatch):
+    ws, september = make_review_workspace(tmp_path, monkeypatch)
+    claims, c = current(ws, september.id)
+    lines = {line for s in review.suggestions(claims, c, "needs") for line in s.lines}
+    assert lines, "setup: September has a suggestion"
+    st = make_stub(inputs={f"mode_{c.id}": "correct"}, state={"selected": c.id})
+    run_app(monkeypatch, st)
+
+    def widget(name, key):
+        return next(k.kwargs for k in getattr(st, name).call_args_list if k.kwargs.get("key") == key)
+
+    defaults = {"value": widget("number_input", f"v-{c.id}")["value"],
+                "unit": widget("selectbox", f"u-{c.id}")["index"],
+                "page": widget("number_input", f"p-{c.id}")["value"],
+                "quote": widget("text_input", f"q-{c.id}")["value"]}
+    assert defaults == {"value": c.value, "unit": review.allowed_units(c).index(c.unit), "page": c.page,
+                        "quote": c.quote}
+    assert "value" not in widget("text_area", f"w-{c.id}") and "value" not in widget("text_input", "who")
+    assert not {str(v) for v in defaults.values()} & lines
+    st = make_stub(state={"selected": c.id})                                  # the approve form's reason, too
+    run_app(monkeypatch, st)
+    assert "value" not in widget("text_area", f"reason_{c.id}")

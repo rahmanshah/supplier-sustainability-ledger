@@ -88,6 +88,9 @@ page and quote it came from, checked by code, approved by a person. Built on Lin
 - The logic and wording live in src/review.py (tested without a browser); src/app.py only lays them out.
 - The Streamlit theme is in .streamlit/config.toml. Fixed heights are constants at the top of src/app.py.
 - Scope 2 is stored as tCO2 (CO2 only, not tCO2e), because the grid factor is a CO2 factor.
+- Step 3 shows a "Suggestion (rule-based)" box above the decision control for a figure that needs a decision and has
+  a rule (review.suggestions, drawn by app.suggestion_box). It is built at render time, never stored, exported or used
+  as a form default, and its lines go through md_escape.
 
 ## Open decisions and candidates (from the Wizard trial)
 - Counting rule: implemented (30 Nov, aaeb994) in totals.choose: a month counts when a person approved exactly one figure for it, or when its one claim is not open (a claim the checks never ran on is still open); flagged claims wait for a person.
