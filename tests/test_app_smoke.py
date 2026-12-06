@@ -484,7 +484,8 @@ def test_supplier_request_shows_the_typed_name_and_does_not_keep_it(tmp_path, mo
     st = make_stub(inputs={SUPPLIER_LABEL: NAME}, state={"selected": total.id, "refreshed": True})
     run_app(monkeypatch, st)
     assert template_shown(st) == [review.supplier_request("Site A", "2025", ["2025-08"], NAME)]
-    assert next(c for c in st.code.call_args_list if c.args[0] == template_shown(st)[0]).kwargs == {"language": None}
+    assert next(c for c in st.code.call_args_list if c.args[0] == template_shown(st)[0]).kwargs == {
+        "language": None, "wrap_lines": True}                          # wrapped on screen; the copied text is the same
     [box] = supplier_boxes(st)
     assert "key" not in box.kwargs
     assert [c for c in st.expander.call_args_list if c.args and c.args[0] == "Supplier request (not saved)"] \
