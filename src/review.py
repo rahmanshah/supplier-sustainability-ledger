@@ -19,6 +19,7 @@ from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
+from typing import Callable
 
 import checks
 import domain_checks
@@ -26,7 +27,7 @@ import ledger
 import numfmt
 import sources
 import totals
-from claims import QUANTITIES, Claim
+from claims import QUANTITIES, Claim, Flag
 
 QUANTITY_LABEL = {
     "electricity_consumed": "consumption",
@@ -501,11 +502,73 @@ class Suggestion:
 
 SUGGESTION_LABEL = "Suggestion (rule-based)"
 
+# The detail texts the checks write (checks.check_fact). A suggestion reads its numbers from these; when a detail
+# does not match, that flag gets no suggestion. tests/test_suggestions.py pins them against the real checks.
+SOURCE_MISSING_DETAIL = re.compile(r"^(?P<file>.+) not found$")
+PAGE_OUT_OF_RANGE_DETAIL = re.compile(r"^p\.(?P<page>\d+) but (?P<file>.+) has (?P<n>\d+) pages$")
+QUOTE_NOT_FOUND_DETAIL = re.compile(r"^quote not on p\.(?P<page>\d+) \((?:found on (?P<pages>p\.\d+(?:, p\.\d+)*)"
+                                    r"|(?P<nowhere>found nowhere in the file))\): ")
+QUOTE_AMBIGUOUS_DETAIL = re.compile(r"^quote appears (?P<n>\d+) times on p\.(?P<page>\d+), "
+                                    r"so a reviewer cannot tell which line it is: ")
+
+
+def _suggest_source_missing(claims: list[Claim], c: Claim, flag: Flag) -> tuple[str, ...] | None:
+    if not SOURCE_MISSING_DETAIL.match(flag.detail) or not c.source_file:
+        return None
+    return (f"The ledger expects the file at {c.source_file}.",)
+
+
+def _suggest_page_out_of_range(claims: list[Claim], c: Claim, flag: Flag) -> tuple[str, ...] | None:
+    m = PAGE_OUT_OF_RANGE_DETAIL.match(flag.detail)
+    return (f"The file has {m['n']} pages; this figure cites page {m['page']}.",) if m else None
+
+
+def _suggest_quote_not_found(claims: list[Claim], c: Claim, flag: Flag) -> tuple[str, ...] | None:
+    m = QUOTE_NOT_FOUND_DETAIL.match(flag.detail)
+    if not m:
+        return None
+    if m["nowhere"]:
+        return ("The quote is not in the file's text. Compare it with the page shown in Step 2.",)
+    pages = re.findall(r"p\.(\d+)", m["pages"])
+    if len(pages) == 1:
+        return (f"The quote was found on page {pages[0]} of the same file. If that is the line, the page may need "
+                f"correcting to {pages[0]}.",)
+    return (f"The quote was found on pages {', '.join(pages)} of the same file; none of them is the cited page "
+            f"{m['page']}.",)
+
+
+def _suggest_quote_ambiguous(claims: list[Claim], c: Claim, flag: Flag) -> tuple[str, ...] | None:
+    m = QUOTE_AMBIGUOUS_DETAIL.match(flag.detail)
+    if not m:
+        return None
+    return (f"The quote matches {m['n']} lines on page {m['page']}. A longer quote that includes the line's label "
+            f"may match only one.",)
+
+
+# flag code -> rule. A flag whose code is not here gets no suggestion.
+_SUGGEST: dict[str, Callable[[list[Claim], Claim, Flag], tuple[str, ...] | None]] = {
+    "source_missing": _suggest_source_missing,
+    "page_out_of_range": _suggest_page_out_of_range,
+    "quote_not_found": _suggest_quote_not_found,
+    "quote_ambiguous": _suggest_quote_ambiguous,
+}
+
 
 def suggestions(claims: list[Claim], c: Claim, state: str) -> list[Suggestion]:
     """Suggestions for one figure, built by rules from its flags. Pure: it reads only its arguments, writes nothing
-    and calls no model. Nothing it returns is stored in the ledger, exported or used to fill a form."""
-    return []
+    and calls no model. Nothing it returns is stored in the ledger, exported or used to fill a form.
+
+    Only a figure that needs a decision gets suggestions: one per flag that has a rule and whose detail the rule can
+    read, in flag order. Other flags are skipped."""
+    if state != "needs":
+        return []
+    out = []
+    for flag in c.flags:
+        rule = _SUGGEST.get(flag.code)
+        lines = rule(claims, c, flag) if rule else None
+        if lines:
+            out.append(Suggestion(code=flag.code, lines=lines))
+    return out
 
 
 ROW_NOTE = {

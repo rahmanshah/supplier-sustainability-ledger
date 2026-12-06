@@ -6,9 +6,16 @@ tmp_path (the `con` fixture); data/ledger.sqlite is never opened.
 import hashlib
 import inspect
 
+import pytest
+
+import checks
 import ledger
 import review
+from claims import Flag
+from conftest import fact, make_pdf
 from test_review import setup
+
+QUOTE = "Sähkön kulutus 12 345,67 kWh"       # on page 1 of the invoice_pdf fixture (tests/conftest.py)
 
 STATES = ("needs", "approved", "checked", "left_out")       # the names review.states() gives
 
@@ -42,3 +49,111 @@ def test_suggestions_leave_claims_and_edits_unchanged(con, tmp_path):
             review.suggestions(claims, c, s)
     assert dump() == before
     assert not {"con", "path", "base"} & set(inspect.signature(review.suggestions).parameters)
+
+
+# --- the fact checks: suggestions read from the flag's own detail ------------------------------------------------
+
+def snapshot(con, tmp_path):
+    """Everything a suggestion must not change: the claims rows, the edits rows and the ledger file itself."""
+    rows = {t: [tuple(r) for r in con.execute(f"SELECT * FROM {t} ORDER BY id")] for t in ("claims", "edits")}
+    return rows, hashlib.sha256((tmp_path / "ledger.sqlite").read_bytes()).hexdigest()
+
+
+def flagged(con, tmp_path, claim):
+    """Load one claim, run the real checks, and return (its suggestions, its state, its flags). The ledger is
+    snapshotted around the call to review.suggestions and must be unchanged."""
+    ledger.insert(con, [claim])
+    checks.run_checks(con, tmp_path)
+    claims = ledger.all_claims(con)
+    c = next(x for x in claims if x.id == claim.id)
+    state = review.states(claims)[c.id]
+    before = snapshot(con, tmp_path)
+    got = review.suggestions(claims, c, state)
+    assert snapshot(con, tmp_path) == before, "review.suggestions changed the ledger"
+    return got, state, c.flags
+
+
+def lines_by_code(got):
+    return [(s.code, s.lines) for s in got]
+
+
+def test_source_missing_gives_the_expected_path(con, tmp_path, invoice_pdf):
+    got, state, flags = flagged(con, tmp_path, fact(source_file="invoices/nope.pdf"))
+    assert state == "needs" and [f.code for f in flags] == ["source_missing"]
+    assert lines_by_code(got) == [("source_missing", ("The ledger expects the file at invoices/nope.pdf.",))]
+
+
+def test_page_out_of_range_gives_the_page_count(con, tmp_path, invoice_pdf):
+    got, state, flags = flagged(con, tmp_path, fact(page=9))
+    assert state == "needs" and [f.code for f in flags] == ["page_out_of_range"]
+    assert lines_by_code(got) == [("page_out_of_range", ("The file has 2 pages; this figure cites page 9.",))]
+
+
+def test_quote_found_on_one_other_page_names_that_page_only(con, tmp_path, invoice_pdf):
+    got, state, flags = flagged(con, tmp_path, fact(page=2))            # the quote is on page 1
+    assert state == "needs" and [f.code for f in flags] == ["quote_not_found"]
+    assert lines_by_code(got) == [("quote_not_found", (
+        "The quote was found on page 1 of the same file. If that is the line, the page may need correcting to 1.",))]
+
+
+def test_quote_found_on_several_pages_lists_them_and_picks_none(con, tmp_path):
+    make_pdf(tmp_path / "several.pdf", [[QUOTE], [QUOTE], ["Laskun loppusumma 1 890,50 EUR"]])
+    got, state, flags = flagged(con, tmp_path, fact(source_file="several.pdf", page=3))
+    assert state == "needs" and [f.code for f in flags] == ["quote_not_found"]
+    assert lines_by_code(got) == [("quote_not_found", (
+        "The quote was found on pages 1, 2 of the same file; none of them is the cited page 3.",))]
+
+
+def test_quote_found_nowhere_says_so(con, tmp_path, invoice_pdf):
+    got, state, flags = flagged(con, tmp_path, fact(quote="Sähkön kulutus 99 999,00 kWh", value=99999.0))
+    assert state == "needs" and [f.code for f in flags] == ["quote_not_found"]
+    assert lines_by_code(got) == [("quote_not_found", (
+        "The quote is not in the file's text. Compare it with the page shown in Step 2.",))]
+
+
+def test_quote_ambiguous_gives_the_number_of_matching_lines(con, tmp_path):
+    make_pdf(tmp_path / "twice.pdf", [[QUOTE, "Siirto", QUOTE]])
+    got, state, flags = flagged(con, tmp_path, fact(source_file="twice.pdf", page=1))
+    assert state == "needs" and [f.code for f in flags] == ["quote_ambiguous"]
+    assert lines_by_code(got) == [("quote_ambiguous", (
+        "The quote matches 2 lines on page 1. A longer quote that includes the line's label may match only one.",))]
+
+
+def test_a_detail_in_an_unknown_format_gives_no_suggestion():
+    odd = [Flag(code=code, detail="something the checks never write") for code in
+           ("source_missing", "page_out_of_range", "quote_not_found", "quote_ambiguous")]
+    good = Flag(code="page_out_of_range", detail="p.9 but site-a-2026-03.pdf has 2 pages")
+    c = fact(page=9).model_copy(update={"flags": [*odd, good], "status": "open"})
+    got = review.suggestions([c], c, "needs")                          # must not raise
+    assert lines_by_code(got) == [("page_out_of_range", ("The file has 2 pages; this figure cites page 9.",))]
+    blank = fact().model_copy(update={"flags": [Flag(code="quote_not_found", detail="")], "status": "open"})
+    assert review.suggestions([blank], blank, "needs") == []
+
+
+def test_detail_formats_the_suggestions_rely_on(con, tmp_path, invoice_pdf):
+    """Pins the checks' wording: if checks.py changes a detail, the matching suggestion would silently disappear."""
+    make_pdf(tmp_path / "several.pdf", [[QUOTE], [QUOTE], ["Laskun loppusumma 1 890,50 EUR"]])
+    make_pdf(tmp_path / "twice.pdf", [[QUOTE, "Siirto", QUOTE]])
+    cases = [                                       # (claim, flag code, the regex review.py reads it with)
+        (fact(source_file="invoices/nope.pdf", period="2026-01"), "source_missing", review.SOURCE_MISSING_DETAIL),
+        (fact(page=9, period="2026-02"), "page_out_of_range", review.PAGE_OUT_OF_RANGE_DETAIL),
+        (fact(page=2, period="2026-04"), "quote_not_found", review.QUOTE_NOT_FOUND_DETAIL),
+        (fact(source_file="several.pdf", page=3, period="2026-05"), "quote_not_found", review.QUOTE_NOT_FOUND_DETAIL),
+        (fact(quote="Sähkön kulutus 99 999,00 kWh", value=99999.0, period="2026-06"), "quote_not_found",
+         review.QUOTE_NOT_FOUND_DETAIL),
+        (fact(source_file="twice.pdf", page=1, period="2026-07"), "quote_ambiguous", review.QUOTE_AMBIGUOUS_DETAIL),
+    ]
+    ledger.insert(con, [claim for claim, _, _ in cases])
+    checks.run_checks(con, tmp_path)
+    for claim, code, pattern in cases:
+        detail = next(f.detail for f in ledger.get(con, claim.id).flags if f.code == code)
+        assert pattern.match(detail), f"{code}: {detail!r} no longer matches {pattern.pattern!r}"
+
+
+def test_suggestions_are_empty_unless_the_state_is_needs(con, tmp_path, invoice_pdf):
+    got, state, _ = flagged(con, tmp_path, fact(page=9))
+    assert state == "needs" and got, "setup: a flagged figure that needs a decision has a suggestion"
+    claims = ledger.all_claims(con)
+    c = claims[0]
+    for other in ("approved", "left_out", "checked"):
+        assert review.suggestions(claims, c, other) == [], other
