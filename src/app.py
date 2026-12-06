@@ -326,7 +326,7 @@ def record(con, c, what, action, year, shown_ids, advance):
     st.rerun()
 
 
-def suggestion_box(claims, c, state):
+def suggestion_box(claims, c, state, who):
     """The suggestions (rule-based) for this figure, built by review.suggestions at render time. Shown only: nothing
     here is stored, sent to a decision, kept in session state or used to fill a form, and no widget has a key."""
     found = review.suggestions(claims, c, state)
@@ -341,13 +341,13 @@ def suggestion_box(claims, c, state):
             # st.session_state, and the placeholder names the site so a name typed for one site does not carry over.
             with st.expander("Supplier request (not saved)"):
                 supplier = st.text_input("Supplier name (not saved)", placeholder=f"Supplier for {c.site}")
-                st.code(review.supplier_request(c.site, c.period, list(s.missing), supplier), language=None,
+                st.code(review.supplier_request(c.site, c.period, list(s.missing), supplier, who), language=None,
                         wrap_lines=True)
 
 
 def decide(con, claims, edits, c, state, who, year, shown_ids, advance):
     st.markdown(":blue[**STEP 3 · DECIDE**]")
-    suggestion_box(claims, c, state)
+    suggestion_box(claims, c, state, who)
     if state == "left_out":
         st.info("Left out by a person: the other copy of this figure was approved, so this one does not count.")
     else:

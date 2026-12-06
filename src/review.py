@@ -670,11 +670,13 @@ def _missing_month_suggestion(claims: list[Claim], c: Claim) -> Suggestion | Non
                       lines=(f"Ask the supplier for the missing invoice for {_join([month_name(p) for p in gone])}.",))
 
 
-def supplier_request(site: str, year: str, periods: list[str], supplier: str = "") -> str:
+def supplier_request(site: str, year: str, periods: list[str], supplier: str = "", sender: str = "") -> str:
     """A request for a missing invoice, from a fixed template. Pure: the supplier name is whatever the person typed
-    on screen; it is put on one line and never stored. The person's own name is left as a placeholder."""
+    on screen and the sender is the name typed in the sidebar; each is put on one line and never stored. An empty
+    one leaves its placeholder."""
     when = f"{_join([month_name(p) for p in periods])} {year}"
     to = " ".join(supplier.split()) or "[supplier name]"
+    signed = " ".join(sender.split()) or "[your name]"
     return "\n".join([
         f"Subject: Missing electricity invoice: {site}, {when}",
         "",
@@ -690,7 +692,7 @@ def supplier_request(site: str, year: str, periods: list[str], supplier: str = "
         f"Period: {when}",
         "",
         "Thank you.",
-        "[your name]",
+        signed,
     ])
 
 

@@ -366,7 +366,7 @@ def test_input_open_with_ids_not_in_claims_gives_no_suggestion():
 
 # --- a missing month: a request to the supplier, from a fixed template --------------------------------------------
 
-def request_text(site, when, to):
+def request_text(site, when, to, sender="[your name]"):
     """The template, written out line by line here so the test does not share code with review.supplier_request."""
     return "\n".join([
         f"Subject: Missing electricity invoice: {site}, {when}",
@@ -383,7 +383,7 @@ def request_text(site, when, to):
         f"Period: {when}",
         "",
         "Thank you.",
-        "[your name]",
+        sender,
     ])
 
 
@@ -407,6 +407,17 @@ def test_supplier_name_is_collapsed_to_one_line():
     assert "To: Example Energy Oy" in text.splitlines()
     assert review.supplier_request("Site B", "2025", ["2025-08"], " \n\t ") == request_text(
         "Site B", "August 2025", "[supplier name]")                          # only whitespace: the placeholder
+
+
+def test_supplier_request_uses_the_sender_name():
+    assert review.supplier_request("Site B", "2025", ["2025-08"], "Example Energy Oy", "Shah Rahman") == request_text(
+        "Site B", "August 2025", "Example Energy Oy", sender="Shah Rahman")
+    for blank in ("", " \n\t "):                                           # no name typed: the placeholder stays
+        assert review.supplier_request("Site B", "2025", ["2025-08"], "Example Energy Oy", blank) == request_text(
+            "Site B", "August 2025", "Example Energy Oy")
+    text = review.supplier_request("Site B", "2025", ["2025-08"], "", "  Shah\n   Rahman \n")
+    assert text.splitlines()[-1] == "Shah Rahman" and text == request_text("Site B", "August 2025", "[supplier name]",
+                                                                            sender="Shah Rahman")
 
 
 def test_month_missing_suggestion_lists_the_missing_periods(con, tmp_path):

@@ -496,6 +496,34 @@ def test_supplier_request_shows_the_typed_name_and_does_not_keep_it(tmp_path, mo
     assert not [w for w in writes if NAME in repr(w)] and writes == []                 # nothing was written at all
 
 
+def test_supplier_request_shows_the_sidebar_name(tmp_path, monkeypatch):
+    ws, _ = make_review_workspace(tmp_path, monkeypatch)
+    claims, _ = current(ws, _.id)
+    total = total_of(claims, "Site A")
+    ledger_file = ws / "data" / "ledger.sqlite"
+    before = hashlib.sha256(ledger_file.read_bytes()).hexdigest()
+    writes = spy_on_writers(monkeypatch)
+    state = {"selected": total.id, "refreshed": True}
+
+    st = make_stub(inputs={"who": "Shah Rahman", SUPPLIER_LABEL: NAME}, state=state)
+    run_app(monkeypatch, st)
+    assert template_shown(st) == [review.supplier_request("Site A", "2025", ["2025-08"], NAME, "Shah Rahman")]
+    [box] = supplier_boxes(st)
+    assert "key" not in box.kwargs
+    assert not [k for k, v in st.session_state.items() if "Shah Rahman" in repr(v) or "Shah Rahman" in str(k)]
+
+    nameless = make_stub(inputs={SUPPLIER_LABEL: NAME}, state=state)
+    run_app(monkeypatch, nameless)
+    [text] = template_shown(nameless)
+    assert text.splitlines()[-1] == "[your name]"
+
+    monkeypatch.setattr(review, "suggestions", lambda *a, **k: [])        # the same screen without the box
+    plain = make_stub(inputs={"who": "Shah Rahman"}, state=state)
+    run_app(monkeypatch, plain)
+    assert template_shown(plain) == [] and set(st.session_state) == set(plain.session_state)  # no new key
+    assert writes == [] and hashlib.sha256(ledger_file.read_bytes()).hexdigest() == before
+
+
 def test_supplier_request_without_a_typed_name_shows_the_placeholder_text(tmp_path, monkeypatch):
     ws, _ = make_review_workspace(tmp_path, monkeypatch)
     claims, _ = current(ws, _.id)
