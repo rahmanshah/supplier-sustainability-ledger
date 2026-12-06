@@ -113,6 +113,15 @@ def test_it_shows_the_totals_the_list_the_evidence_and_the_decision(workspace, m
     assert "Type your name in the sidebar first." in texts(st, "caption")
 
 
+def test_with_nothing_selected_the_screen_opens_on_the_original_not_its_copy(tmp_path, monkeypatch):
+    make_workspace(tmp_path, monkeypatch, dup=(3,), name="A_Sahkolasku_2025-{m:02d}.pdf", copy_first=True)
+    st = make_stub()
+    run_app(monkeypatch, st)
+    selected = ledger.get(open_con(tmp_path), st.session_state["selected"])
+    assert selected.source_file == "A_Sahkolasku_2025-03.pdf"
+    assert "Quote on **page 1** of `A_Sahkolasku_2025-03.pdf`" in texts(st, "caption")     # what Step 2 shows
+
+
 def test_it_refreshes_the_checks_once_per_session(workspace, monkeypatch):
     st = make_stub()
     run_app(monkeypatch, st)

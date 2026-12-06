@@ -42,13 +42,25 @@ def needs_attention(c: Claim) -> bool:
     return c.status != "person-approved" and (c.status == "open" or bool(c.flags))
 
 
+_COPY_MARKER = re.compile(r"^(.*) \((\d{1,3})\)(\.[^./\\ ]+)?$")     # 'March (1).pdf': a browser's second copy
+
+
+def file_order(path: str | None) -> tuple[str, int]:
+    """Sort key for a source file: a name whose only difference is a copy marker ' (n)' before the extension sorts
+    right after its original ('03.pdf', then '03 (1).pdf'), not before it as plain text order would put it. This is
+    order only: it says nothing about which copy is right, and the reviewer still decides."""
+    m = _COPY_MARKER.match(path or "")
+    return (m[1] + (m[3] or ""), int(m[2])) if m else (path or "", 0)
+
+
 def queue(claims: list[Claim], only_attention: bool = True) -> list[Claim]:
     """Claims in review order: open before the rest, facts before the figures computed from them, then by site,
-    period and quantity. With only_attention, just those that still need a person's decision."""
+    period, quantity and file (an original before its copy). With only_attention, just those that still need a
+    person's decision."""
     st = states(claims)
     shown = [c for c in claims if st[c.id] == "needs"] if only_attention else list(claims)
     return sorted(shown, key=lambda c: (c.status != "open", c.type == "computed", c.site or "", c.period, c.quantity,
-                                        c.source_file or "", c.id))
+                                        file_order(c.source_file), c.id))
 
 
 def label(c: Claim) -> str:
@@ -292,7 +304,7 @@ def months(claims: list[Claim], total: Claim) -> list[dict]:
         if p in counted:
             kind, claim = ("approved" if counted[p].status == "person-approved" else "counted"), counted[p]
         elif present.get(p):
-            kind, claim = "waiting", sorted(present[p], key=lambda c: c.source_file or "")[0]
+            kind, claim = "waiting", sorted(present[p], key=lambda c: file_order(c.source_file))[0]
         else:
             kind, claim = "missing", None
         out.append({"m": m, "period": p, "kind": kind, "claim": claim})
@@ -436,9 +448,19 @@ def _problem(claims: list[Claim], c: Claim, flag) -> tuple[str, str]:
                 f"Approve exactly one of the two {mon} invoice totals; the other is then left out. "
                 f"Euro amounts do not change the electricity totals.")
     if code == "duplicate_invoice":
+        copies = [x for x in others_for_month(claims, c)
+                  if (x.value, x.unit) == (c.value, c.unit) and x.source_file != c.source_file]
+        if not copies:
+            return ("This looks like a second copy of an invoice that is already in the ledger.",
+                    f"Approving one copy leaves the other out of the totals, and {mon} then counts towards the {site} "
+                    "total. Check the file name in Step 2 before you approve.")
+        files = [Path(x.source_file).name for x in sorted([c, *copies], key=lambda x: file_order(x.source_file))]
+        n = "two" if len(files) == 2 else str(len(files))
         return ("This looks like a second copy of an invoice that is already in the ledger.",
-                f"If both files are the same {mon} invoice, approve this one and the other copy is left out. "
-                f"{mon} then counts towards the {site} total.")
+                f"The same {mon} figure was read from {n} files: {_join(files)}. "
+                f"This figure was read from {Path(c.source_file).name}. "
+                f"Approving one of them leaves the other{'' if len(files) == 2 else 's'} out of the totals, and {mon} "
+                f"then counts towards the {site} total. Check the file name in Step 2 before you approve.")
     if code == "implausible_magnitude":
         fit = re.search(r"read as (.+?) it would fit", flag.detail)
         return ("This figure is far from the site's other months, so it may be a wrong unit or a misread number.",

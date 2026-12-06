@@ -8,17 +8,26 @@ from conftest import fact, make_pdf
 REF = "https://example.org/factor.pdf"
 
 
-def month_claims(tmp_path, site="Site A", skip=(), dup=()):
-    """A year of invoices as real PDFs plus facts; `dup` months get a second invoice file with the same figure."""
+def copy_name(name: str) -> str:
+    """'03.pdf' -> '03 (1).pdf': the name a browser or file manager gives a second copy."""
+    stem, dot, ext = name.rpartition(".")
+    return f"{stem} (1).{ext}" if dot else f"{name} (1)"
+
+
+def month_claims(tmp_path, site="Site A", skip=(), dup=(), name="{m:02d}.pdf", copy_first=False):
+    """A year of invoices as real PDFs plus facts; `dup` months get a second invoice file with the same figure,
+    named like a copy ('03 (1).pdf'). `name` is the file name pattern; `copy_first` adds the copy before the original."""
     out = []
     for m in range(1, 13):
         if m in skip:
             continue
         value = 1000.0 + m
         q = f"Sähkön kulutus {value} kWh".replace(".", ",")
-        for name in ([f"{m:02d}.pdf"] + ([f"{m:02d} (1).pdf"] if m in dup else [])):
-            make_pdf(tmp_path / name, [[q]])
-            out.append(fact(site=site, period=f"2025-{m:02d}", value=value, source_file=name, page=1, quote=q))
+        files = [name.format(m=m)] + ([copy_name(name.format(m=m))] if m in dup else [])
+        for file in (reversed(files) if copy_first else files):
+            (tmp_path / file).parent.mkdir(parents=True, exist_ok=True)
+            make_pdf(tmp_path / file, [[q]])
+            out.append(fact(site=site, period=f"2025-{m:02d}", value=value, source_file=file, page=1, quote=q))
     return out
 
 
@@ -42,6 +51,54 @@ def test_queue_puts_open_facts_first_then_computed_and_hides_clean_claims(con, t
     assert kinds == sorted(kinds, key=lambda k: k == "computed")           # facts, then computed
     assert {c.period for c in q if c.type == "fact"} == {"2025-03"}         # only the duplicate pair
     assert len(review.queue(claims, only_attention=False)) == len(claims)
+
+
+COPY_NAMES = ["{m:02d}.pdf", "A_Sahkolasku_2025-{m:02d}.pdf", "B_Lasku_2025-{m:02d}.pdf", "lasku {m:02d}.PDF",
+              "Site A - {m:02d}.pdf", "invoices/2025/{m:02d}.pdf"]
+
+
+@pytest.mark.parametrize("copy_first", [False, True], ids=["original-added-first", "copy-added-first"])
+@pytest.mark.parametrize("name", COPY_NAMES)
+def test_queue_puts_the_original_before_its_copy(con, tmp_path, name, copy_first):
+    claims = setup(con, tmp_path, dup=(3,), name=name, copy_first=copy_first)
+    original = name.format(m=3)
+    for only in (True, False):
+        march = [c.source_file for c in review.queue(claims, only_attention=only)
+                 if c.type == "fact" and c.period == "2025-03"]
+        assert march == [original, copy_name(original)]
+
+
+def test_with_nothing_selected_the_first_figure_is_the_original_not_its_copy(con, tmp_path):
+    claims = setup(con, tmp_path, dup=(3,), name="A_Sahkolasku_2025-{m:02d}.pdf", copy_first=True)
+    assert review.queue(claims)[0].source_file == "A_Sahkolasku_2025-03.pdf"
+
+
+def test_queue_order_is_unchanged_when_no_file_is_a_copy(con, tmp_path):
+    """Only a name ending in ' (n)' before the extension moves; brackets elsewhere in a name change nothing."""
+    ledger.insert(con, month_claims(tmp_path, skip=(8,)) + month_claims(tmp_path, site="Site B", name="B (2025) {m:02d}.pdf")
+                  + [totals.factor_claim("2025", 26.0, REF, "test factor")])
+    review.refresh(con, tmp_path)
+    claims = ledger.all_claims(con)
+    before = sorted(claims, key=lambda c: (c.status != "open", c.type == "computed", c.site or "", c.period, c.quantity,
+                                           c.source_file or "", c.id))        # the order before copies were handled
+    state = review.states(claims)
+    assert [c.id for c in review.queue(claims, only_attention=False)] == [c.id for c in before]
+    assert [c.id for c in review.queue(claims)] == [c.id for c in before if state[c.id] == "needs"]
+
+
+def test_the_duplicate_hint_names_both_files_and_recommends_neither(con, tmp_path):
+    claims = setup(con, tmp_path, dup=(3,), name="A_Sahkolasku_2025-{m:02d}.pdf")
+    original, copy = "A_Sahkolasku_2025-03.pdf", "A_Sahkolasku_2025-03 (1).pdf"
+    pair = [c for c in claims if c.type == "fact" and c.period == "2025-03"]
+    assert sorted(c.source_file for c in pair) == [copy, original]
+    for c in pair:
+        problem, todo, _ = review.explain(claims, c, "needs")
+        assert original in todo and copy in todo                                    # both files named
+        assert f"This figure was read from {c.source_file}." in todo                # which of the two this is
+        assert "leaves the other out of the totals" in todo
+        assert "check the file name in step 2" in todo.lower()
+        for steer in ("recommend", "keep this one", "best", "approve this one", "prefer", "should approve"):
+            assert steer not in (problem + " " + todo).lower(), steer
 
 
 def test_label_names_figure_status_flags_and_file():
