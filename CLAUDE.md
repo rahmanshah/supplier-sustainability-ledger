@@ -28,6 +28,12 @@ page and quote it came from, checked by code, approved by a person. Built on Lin
 - No model-written summaries are stored or shown next to figures: only value, unit, quote, file and page (the EU AI Act screening in docs/ai-act-screening/ turned on this).
 - Never run the hosted Wizard or any hosted GAIK tool with real invoices; synthetic data only.
 - data/ledger.sqlite and data/ledger.backup.sqlite are never committed (they match data/ledger*.sqlite in .gitignore).
+- The JSON export CLI (src/export_json.py main) opens the ledger with ledger.connect(path, read_only=True) and must never
+  write to it, run the checks or rebuild totals.
+- The export's "figures" are the same rows, in the same order, as the figures CSV (review.figures_csv, both via
+  review.queue(..., only_attention=False)): change both together.
+- Bump export_json.SCHEMA_VERSION when the export's fields or the set of exported figures change, and update
+  docs/json-export.md.
 
 ## Stack and commands
 - Python 3.12, uv. Flat modules in src/ (like Lingonberry); tests put src/ on the path (pyproject).
@@ -65,6 +71,8 @@ page and quote it came from, checked by code, approved by a person. Built on Lin
 - src/smoke_openai.py  manual smoke test for openai_client: one real API call with a synthetic invoice line
 - src/review.py  logic behind the review screen (no Streamlit, tested without a browser)
 - src/app.py  the review screen: totals on top, then 1 pick a figure, 2 check the evidence, 3 decide
+- src/export_json.py  the year's figures as JSON (figures_json, to_bytes) and a read-only CLI (main); fields in
+  docs/json-export.md
 - docs/gaik-curator-evaluation.md  how the GAIK Knowledge Curator was tested and what it found
 - docs/gaik-wizard-trial.md  how GAIK Solution Wizard V2 was tried on the same use case and what it showed
 - docs/gaik-wizard-v2/wizard-output.txt  the Wizard's output, verbatim: one file holding its README and five generated
@@ -72,6 +80,7 @@ page and quote it came from, checked by code, approved by a person. Built on Lin
 - docs/use-case-specification.md  the hackathon use case specification (GenAI Product Canvas, users, limits)
 - docs/GenAI_Product_Canvas_Supplier_Sustainability_Ledger.pptx  the filled GenAI Product Canvas
 - docs/sample-outputs/  figures CSV, audit log CSV and a screenshot from a full review of the synthetic data
+- docs/json-export.md  the JSON export: how to get it, exit codes, field reference, limits, a real excerpt
 
 ## Review screen
 - The logic and wording live in src/review.py (tested without a browser); src/app.py only lays them out.
