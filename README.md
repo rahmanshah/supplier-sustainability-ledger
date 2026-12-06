@@ -29,7 +29,7 @@ It is not a full VSME report and does not make a company VSME-compliant. All dat
 - Stores each invoice figure in the claim ledger with file, page, quote and status.
 - Catches, in code: a kWh/MWh mix-up, a missing month, a duplicate invoice, an estimated reading.
 - Computes total electricity (MWh) per site and year, and location-based Scope 2 = MWh × grid emission factor (the factor is a labelled assumption with its source), in code. A month counts only if it is clean or a person approved it (see `src/totals.py`).
-- A review screen (Streamlit): totals on top, then pick a figure, check the evidence (quote and the PDF page with the line outlined), decide. Approve or correct with a reason; every decision is logged with name and time; the audit log downloads as CSV. Plain-word search over the figures (rule-based, no model). The figures for the year download as CSV only when nothing is left to decide. Opening the app writes to the ledger: once per session it runs the checks and rebuilds the totals.
+- A review screen (Streamlit): totals on top, then pick a figure, check the evidence (quote and the PDF page with the line outlined), decide. Approve or correct with a reason; every decision is logged with name and time; the audit log downloads as CSV. Plain-word search over the figures (rule-based, no model). Step 3 can show a suggestion (rule-based) for a flagged figure; it is not stored. The figures for the year download as CSV only when nothing is left to decide. Opening the app writes to the ledger: once per session it runs the checks and rebuilds the totals.
 
 Out of scope until that works end to end: district heating, fuel, water, waste, scanned PDFs, the EFRAG VSME Digital Template export.
 
@@ -102,12 +102,13 @@ The AAIF Community Helsinki hackathon (3 December 2026) does not limit building 
 | 6 Dec (after the event) | Docs corrected: `judge-approved` is reserved and no code sets it; extraction runs outside the repo; opening the app writes to the ledger. |
 | 6 Dec (after the event) | Test suite: 212 tests, all passing. |
 | 6 Dec (after the event) | JSON export of the year's figures: a download button in the review screen and a read-only command-line tool (`src/export_json.py`); see [docs/json-export.md](docs/json-export.md). Test suite: 231 tests, all passing. |
+| 6 Dec (after the event) | Rule-based suggestions (no model) in Step 3 of the review screen, built by code from a figure's flags and shown on screen only: never stored, exported or used to fill a form. For a total with a missing month, a supplier request template (English; the supplier name and your name are typed on screen and not saved; the metering point ID is left as a placeholder). Duplicates, estimated readings and missing inputs get no suggestion on purpose. Test suite: 280 tests, all passing. |
 
 All invoices in this repository are **synthetic**. Results on synthetic data are not real results.
 
 ## Next (not built yet)
 
-- Agents can propose fixes for flagged figures and draft supplier requests, for example for a missing month. Approval stays with a person: agents propose, and nothing is approved or sent without one.
+- Model-based proposals and supplier-request drafts (a model writes the text): not started and not decided. They would need the rule in CLAUDE.md (no model-written text is stored or shown next to figures) to be changed openly, together with the README and the AI Act note, before any code is written.
 
 ## What the GAIK Wizard trial showed
 
@@ -126,6 +127,7 @@ Details in [docs/gaik-wizard-trial.md](docs/gaik-wizard-trial.md); the Wizard's 
 - The emission factor is a labelled assumption with a named source; a different published factor gives a different Scope 2 figure.
 - Do not send real invoices to an AI service before redacting personal data.
 - The audit log is append-only in the code, but the SQLite file is not tamper-proof: anyone with access to the file can edit it by hand.
+- Suggestions are rule-based and exist for some flags only; the supplier request is English only. Whether they help a reviewer is not measured.
 
 ## EU AI Act
 

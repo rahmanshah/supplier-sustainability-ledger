@@ -87,6 +87,7 @@ Values are JSON numbers as stored in the ledger. The file never contains NaN or 
 - It is not a VSME report or the EFRAG VSME Digital Template, and it is not checked against any external standard or schema.
 - It contains only what the ledger holds. The command-line tool does not run the checks or store anything. The only thing it computes is `totals_current`: it builds the totals in memory to compare them with the stored ones.
 - Quotes are copied verbatim. With real invoices they can contain personal data such as names, addresses or customer numbers. Decisions contain the reviewers' names and the reasons they typed. Handle the file as carefully as the ledger.
+- It holds no suggestions; they are shown on screen only.
 
 ## Version
 

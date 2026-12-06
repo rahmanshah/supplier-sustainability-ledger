@@ -26,6 +26,10 @@ page and quote it came from, checked by code, approved by a person. Built on Lin
 - Avoid GPL/AGPL code and non-commercial (NC) data.
 - Hosted GAIK demo: synthetic files only. Curator output kept in data/gaik_curator/ is from synthetic invoices.
 - No model-written text is stored or shown next to figures: an invoice figure keeps only value, unit, quote, file and page, plus the fixed code-written hint load_curator.CONFLICT_HINT in notes when the Curator reported an unresolved conflict for it (the EU AI Act screening in docs/ai-act-screening/ turned on this).
+- Suggestions (review.suggestions, review.supplier_request) are pure functions computed at render time: never written
+  to the ledger, the audit log, an export or the app's session state, never used as a form default, no model call.
+  Streamlit holds typed text (the supplier name) only while its box is on screen. The UI says 'Suggestion
+  (rule-based)' and never 'AI' or 'agent'. The rule about model-written text above is unchanged.
 - Never run the hosted Wizard or any hosted GAIK tool with real invoices; synthetic data only.
 - data/ledger.sqlite and data/ledger.backup.sqlite are never committed (they match data/ledger*.sqlite in .gitignore).
 - The JSON export CLI (src/export_json.py main) opens the ledger with ledger.connect(path, read_only=True) and must never
@@ -90,7 +94,10 @@ page and quote it came from, checked by code, approved by a person. Built on Lin
 - Scope 2 is stored as tCO2 (CO2 only, not tCO2e), because the grid factor is a CO2 factor.
 - Step 3 shows a "Suggestion (rule-based)" box above the decision control for a figure that needs a decision and has
   a rule (review.suggestions, drawn by app.suggestion_box). It is built at render time, never stored, exported or used
-  as a form default, and its lines go through md_escape.
+  as a form default, and its lines go through md_escape. For a total with a missing month, Step 3 also shows a
+  collapsed "Supplier request (not saved)" box with a fixed English template (review.supplier_request): the supplier
+  name is typed in an unkeyed box, the sender is the sidebar name, the metering point ID stays a placeholder, and none
+  of it is stored.
 
 ## Open decisions and candidates (from the Wizard trial)
 - Counting rule: implemented (30 Nov, aaeb994) in totals.choose: a month counts when a person approved exactly one figure for it, or when its one claim is not open (a claim the checks never ran on is still open); flagged claims wait for a person.
