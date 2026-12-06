@@ -11,9 +11,9 @@ import pytest
 import checks
 import ledger
 import review
-from claims import Flag
+from claims import Claim, Flag
 from conftest import fact, make_pdf
-from test_review import setup
+from test_review import month_claims, setup
 
 QUOTE = "Sähkön kulutus 12 345,67 kWh"       # on page 1 of the invoice_pdf fixture (tests/conftest.py)
 
@@ -59,10 +59,10 @@ def snapshot(con, tmp_path):
     return rows, hashlib.sha256((tmp_path / "ledger.sqlite").read_bytes()).hexdigest()
 
 
-def flagged(con, tmp_path, claim):
-    """Load one claim, run the real checks, and return (its suggestions, its state, its flags). The ledger is
-    snapshotted around the call to review.suggestions and must be unchanged."""
-    ledger.insert(con, [claim])
+def flagged(con, tmp_path, claim, *others):
+    """Load a claim (and any others it is checked against), run the real checks, and return (its suggestions, its
+    state, its flags). The ledger is snapshotted around the call to review.suggestions and must be unchanged."""
+    ledger.insert(con, [claim, *others])
     checks.run_checks(con, tmp_path)
     claims = ledger.all_claims(con)
     c = next(x for x in claims if x.id == claim.id)
@@ -121,7 +121,8 @@ def test_quote_ambiguous_gives_the_number_of_matching_lines(con, tmp_path):
 
 def test_a_detail_in_an_unknown_format_gives_no_suggestion():
     odd = [Flag(code=code, detail="something the checks never write") for code in
-           ("source_missing", "page_out_of_range", "quote_not_found", "quote_ambiguous")]
+           ("source_missing", "page_out_of_range", "quote_not_found", "quote_ambiguous",
+            "unit_conflict", "value_conflict", "implausible_magnitude")]
     good = Flag(code="page_out_of_range", detail="p.9 but site-a-2026-03.pdf has 2 pages")
     c = fact(page=9).model_copy(update={"flags": [*odd, good], "status": "open"})
     got = review.suggestions([c], c, "needs")                          # must not raise
@@ -143,6 +144,13 @@ def test_detail_formats_the_suggestions_rely_on(con, tmp_path, invoice_pdf):
          review.QUOTE_NOT_FOUND_DETAIL),
         (fact(source_file="twice.pdf", page=1, period="2026-07"), "quote_ambiguous", review.QUOTE_AMBIGUOUS_DETAIL),
     ]
+    mwh, kwh = unit_conflict_pair(tmp_path)
+    low, high = value_conflict_pair(tmp_path)
+    odd, months = year_with_one_mwh_month(tmp_path, site="Site Z", prefix="z")     # its own site: its own median
+    cases += [(mwh, "unit_conflict", review.UNIT_CONFLICT_DETAIL), (kwh, "unit_conflict", review.UNIT_CONFLICT_DETAIL),
+              (low, "value_conflict", review.VALUE_CONFLICT_DETAIL), (high, "value_conflict", review.VALUE_CONFLICT_DETAIL),
+              (odd, "implausible_magnitude", review.IMPLAUSIBLE_MAGNITUDE_DETAIL)]
+    ledger.insert(con, months)                                          # checked against, not pinned themselves
     ledger.insert(con, [claim for claim, _, _ in cases])
     checks.run_checks(con, tmp_path)
     for claim, code, pattern in cases:
@@ -191,6 +199,83 @@ def test_manual_figures_get_no_value_or_unit_suggestion(con, tmp_path, invoice_p
     claims = ledger.all_claims(con)
     c = next(x for x in claims if x.id == manual.id)
     assert got == [] and review.suggestions(claims, c, "needs") == []
+
+
+# --- the domain checks: two lines of one invoice that disagree, and a month far from the site's others ------------
+
+def unit_conflict_pair(tmp_path, file="sep.pdf", period="2026-09"):
+    """One invoice that gives the same figure in MWh on page 1 and in kWh on page 2."""
+    make_pdf(tmp_path / file, [["Sähkön kulutus 43 325,32 MWh"], ["Kulutus jaksolla 43 325,32 kWh"]])
+    return (fact(source_file=file, page=1, period=period, value=43325.32, unit="MWh", quote="Sähkön kulutus 43 325,32 MWh"),
+            fact(source_file=file, page=2, period=period, value=43325.32, unit="kWh", quote="Kulutus jaksolla 43 325,32 kWh"))
+
+
+def value_conflict_pair(tmp_path, file="two.pdf", period="2026-10"):
+    """One invoice that gives two different values, in the same unit, on pages 1 and 2."""
+    make_pdf(tmp_path / file, [["Sähkön kulutus 12 345,67 kWh"], ["Kulutus jaksolla 12 354,67 kWh"]])
+    return (fact(source_file=file, page=1, period=period, value=12345.67, quote="Sähkön kulutus 12 345,67 kWh"),
+            fact(source_file=file, page=2, period=period, value=12354.67, quote="Kulutus jaksolla 12 354,67 kWh"))
+
+
+def year_with_one_mwh_month(tmp_path, site="Site A", prefix=""):
+    """Eleven months of about 1 000 kWh and September printed as 1009,0 MWh: (the September fact, the other months)."""
+    q = "Sähkön kulutus 1009,0 MWh"
+    make_pdf(tmp_path / f"{prefix}09.pdf", [[q]])
+    odd = fact(site=site, period="2025-09", value=1009.0, unit="MWh", source_file=f"{prefix}09.pdf", page=1, quote=q)
+    return odd, month_claims(tmp_path, site=site, skip=(9,), name=prefix + "{m:02d}.pdf")
+
+
+def test_unit_conflict_lists_both_lines_and_picks_neither(con, tmp_path):
+    mwh, kwh = unit_conflict_pair(tmp_path)
+    got, state, flags = flagged(con, tmp_path, mwh, kwh)
+    assert state == "needs" and [f.code for f in flags] == ["unit_conflict"]
+    assert lines_by_code(got) == [("unit_conflict", (
+        "The invoice gives the same figure in different units: p.1: 43325.32 MWh; p.2: 43325.32 kWh. "
+        "Compare the lines on those pages.",))]
+    assert_not_choosing(got)
+
+
+def test_value_conflict_lists_both_values(con, tmp_path):
+    a, b = value_conflict_pair(tmp_path)
+    got, state, flags = flagged(con, tmp_path, a, b)
+    assert state == "needs" and [f.code for f in flags] == ["value_conflict"]
+    assert lines_by_code(got) == [("value_conflict", (
+        "The invoice gives the same figure with different values: p.1: 12345.67 kWh; p.2: 12354.67 kWh. "
+        "Compare the lines on those pages.",))]
+    assert_not_choosing(got)
+
+
+def test_implausible_magnitude_gives_ratio_and_median(con, tmp_path):
+    odd, months = year_with_one_mwh_month(tmp_path)
+    got, state, flags = flagged(con, tmp_path, odd, *months)
+    assert state == "needs" and [f.code for f in flags] == ["implausible_magnitude"]
+    assert "; read as 1009.0 kWh it would fit" in flags[0].detail, "setup: the detail also has the other reading"
+    assert lines_by_code(got) == [("implausible_magnitude", (
+        "This figure is 1,002 times Site A's median month (1 006 kWh).",))]   # the "read as" part is in _problem
+    assert_not_choosing(got)
+
+
+def test_duplicate_estimated_and_input_missing_have_no_suggestion(con, tmp_path):
+    """All three flags are real (made by the checks). The duplicate has no suggestion on purpose: any suggestion
+    would favour one copy (the wording was made neutral on 6 Dec 2026)."""
+    setup(con, tmp_path, dup=(3,))                                       # March in two files: duplicate_invoice
+    q = "Sähkön kulutus (arvio) 1 234,00 kWh"
+    make_pdf(tmp_path / "arvio.pdf", [[q]])
+    estimate = fact(site="Site E", period="2025-05", value=1234.0, source_file="arvio.pdf", page=1, quote=q)
+    ghost = Claim.new(type="computed", method="computed", site="Site G", period="2025", quantity="total_energy",
+                      value=1.0, unit="MWh", inputs=["f:doesnotexist"])
+    ledger.insert(con, [estimate, ghost])
+    checks.run_checks(con, tmp_path)
+    claims = ledger.all_claims(con)
+    state = review.states(claims)
+    before = snapshot(con, tmp_path)
+    for code in ("duplicate_invoice", "estimated_reading", "input_missing"):
+        with_flag = [c for c in claims if code in [f.code for f in c.flags]]
+        assert with_flag, f"setup: no real {code} flag"
+        for c in with_flag:
+            assert state[c.id] == "needs", (code, state[c.id])
+            assert code not in [s.code for s in review.suggestions(claims, c, "needs")], code
+    assert snapshot(con, tmp_path) == before
 
 
 def test_suggestions_are_empty_unless_the_state_is_needs(con, tmp_path, invoice_pdf):

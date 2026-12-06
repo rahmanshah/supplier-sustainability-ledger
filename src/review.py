@@ -511,6 +511,11 @@ QUOTE_NOT_FOUND_DETAIL = re.compile(r"^quote not on p\.(?P<page>\d+) \((?:found 
                                     r"|(?P<nowhere>found nowhere in the file))\): ")
 QUOTE_AMBIGUOUS_DETAIL = re.compile(r"^quote appears (?P<n>\d+) times on p\.(?P<page>\d+), "
                                     r"so a reviewer cannot tell which line it is: ")
+# ...and the ones domain_checks.claim_flags writes.
+UNIT_CONFLICT_DETAIL = re.compile(r"^(?P<file>.+) gives different units for the same figure \((?P<where>.+)\)$")
+VALUE_CONFLICT_DETAIL = re.compile(r"^(?P<file>.+) gives different values for the same figure \((?P<where>.+)\)$")
+IMPLAUSIBLE_MAGNITUDE_DETAIL = re.compile(r"^\S+ \S+ = [\d ]+ kWh, (?P<ratio>[\d,]+) times (?P<site>.+)'s median month "
+                                          r"\((?P<med>[\d ]+) kWh\)(?:; read as .+ kWh it would fit)?$")
 
 
 def _suggest_source_missing(claims: list[Claim], c: Claim, flag: Flag) -> tuple[str, ...] | None:
@@ -566,7 +571,30 @@ def _suggest_unit_not_in_quote(claims: list[Claim], c: Claim, flag: Flag) -> tup
     return (f"The last amount with a unit in the quote is {amount}; the figure's unit is {c.unit}.",)
 
 
-# flag code -> rule. A flag whose code is not here gets no suggestion.
+def _suggest_unit_conflict(claims: list[Claim], c: Claim, flag: Flag) -> tuple[str, ...] | None:
+    m = UNIT_CONFLICT_DETAIL.match(flag.detail)
+    if not m:
+        return None
+    return (f"The invoice gives the same figure in different units: {m['where']}. Compare the lines on those pages.",)
+
+
+def _suggest_value_conflict(claims: list[Claim], c: Claim, flag: Flag) -> tuple[str, ...] | None:
+    m = VALUE_CONFLICT_DETAIL.match(flag.detail)
+    if not m:
+        return None
+    return (f"The invoice gives the same figure with different values: {m['where']}. Compare the lines on those pages.",)
+
+
+def _suggest_implausible_magnitude(claims: list[Claim], c: Claim, flag: Flag) -> tuple[str, ...] | None:
+    """Only the ratio and the median: the "read as ... kWh" part is already in _problem's what-to-do text."""
+    m = IMPLAUSIBLE_MAGNITUDE_DETAIL.match(flag.detail)
+    if not m:
+        return None
+    return (f"This figure is {m['ratio']} times {m['site']}'s median month ({m['med']} kWh).",)
+
+
+# flag code -> rule. A flag whose code is not here gets no suggestion. duplicate_invoice, estimated_reading and
+# input_missing have none on purpose (tests/test_suggestions.py says why).
 _SUGGEST: dict[str, Callable[[list[Claim], Claim, Flag], tuple[str, ...] | None]] = {
     "source_missing": _suggest_source_missing,
     "page_out_of_range": _suggest_page_out_of_range,
@@ -574,6 +602,9 @@ _SUGGEST: dict[str, Callable[[list[Claim], Claim, Flag], tuple[str, ...] | None]
     "quote_ambiguous": _suggest_quote_ambiguous,
     "value_not_in_quote": _suggest_value_not_in_quote,
     "unit_not_in_quote": _suggest_unit_not_in_quote,
+    "unit_conflict": _suggest_unit_conflict,
+    "value_conflict": _suggest_value_conflict,
+    "implausible_magnitude": _suggest_implausible_magnitude,
 }
 
 
