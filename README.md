@@ -80,7 +80,7 @@ A ledger created before the edit log had its figure snapshot cannot be opened: t
 
 ## What was built when
 
-The AAIF Community Helsinki hackathon (3 December 2026) does not limit building beforehand. For transparency, this section says what existed before the event and what was done on the day.
+The AAIF Community Helsinki hackathon (3 December 2026) does not limit building beforehand. For transparency, this section says what existed before the event, what was done on the day, and what changed after it.
 
 | When | What |
 |---|---|
@@ -92,6 +92,11 @@ The AAIF Community Helsinki hackathon (3 December 2026) does not limit building 
 | 30 Nov (before the event) | Stricter counting rule: a month counts only when it is clean or a person approved it; a total is replaced when one of its inputs is corrected. |
 | 30 Nov (before the event) | Review screen (Streamlit) rebuilt to the Claude Design handoff: totals on top, then pick a figure, check the evidence, decide; every decision logged; audit log and figures as CSV. |
 | 3 Dec (on the day) | Filled in the GenAI Product Canvas and wrote the use case specification. Ran a full review of the synthetic data (6 figures approved by a person, 3 left out) and saved the sample outputs. Found and fixed a Windows checkout problem: git rewrote the PDF line endings and the app crashed on load. A `.gitattributes` rule now prevents it. |
+| 6 Dec (after the event) | Edit log made append-only: each row stores a snapshot of the figure as decided, rebuilding a total no longer deletes decisions, and the audit log and History show the figure that was decided on. A ledger made before this change cannot be opened; there is no migration. |
+| 6 Dec (after the event) | Review screen opens on the original of a duplicate invoice (a " (n)" copy sorts after it), and the wording for duplicate invoices no longer favours either file. |
+| 6 Dec (after the event) | `compare_to_key.py` stops with a message when there is no ledger, instead of creating an empty file; `load_curator.py` can load into an empty file. |
+| 6 Dec (after the event) | Docs corrected: `judge-approved` is reserved and no code sets it; extraction runs outside the repo; opening the app writes to the ledger. |
+| 6 Dec (after the event) | Test suite: 212 tests, all passing. |
 
 All invoices in this repository are **synthetic**. Results on synthetic data are not real results.
 
