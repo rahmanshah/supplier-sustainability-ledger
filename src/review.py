@@ -490,6 +490,24 @@ def explain(claims: list[Claim], c: Claim, state: str) -> tuple[str, str, list[s
     return problem, todo, [_problem(claims, c, f)[0] for f in c.flags[1:]]
 
 
+# --- suggestions (rule-based): plain text built by code at render time, never stored, exported or used as a default --
+
+@dataclass(frozen=True)
+class Suggestion:
+    code: str                          # the flag code it answers
+    lines: tuple[str, ...]             # plain text, built by code from the claim's own fields
+    missing: tuple[str, ...] = ()      # periods with no invoice (month_missing only)
+
+
+SUGGESTION_LABEL = "Suggestion (rule-based)"
+
+
+def suggestions(claims: list[Claim], c: Claim, state: str) -> list[Suggestion]:
+    """Suggestions for one figure, built by rules from its flags. Pure: it reads only its arguments, writes nothing
+    and calls no model. Nothing it returns is stored in the ledger, exported or used to fill a form."""
+    return []
+
+
 ROW_NOTE = {
     "estimated_reading": "Estimated reading",
     "implausible_magnitude": "Unusual size compared with the other months",
