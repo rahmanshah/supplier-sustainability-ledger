@@ -177,7 +177,7 @@ def main() -> int:
         return 0
 
     path = Path(args.ledger)
-    con = ledger.connect(path) if path.exists() else ledger.create(path)
+    con = ledger.open_or_create(path)
     have = {r["id"] for r in con.execute("SELECT id FROM claims")}
     new = [c for c in result.claims if c.id not in have]
     if new:

@@ -63,6 +63,9 @@ def main() -> int:
     ap.add_argument("--ledger", default=str(ledger.DB))
     ap.add_argument("--key", default="data/invoices/answer_key.json")
     args = ap.parse_args()
+    if not Path(args.ledger).exists():
+        print(f"{args.ledger} not found; load invoice figures first (load_curator.py)")
+        return 2
     key = json.loads(Path(args.key).read_text(encoding="utf-8"))
     rows = compare(ledger.all_claims(ledger.connect(Path(args.ledger))), key)
     bad = [r for r in rows if r.consumption != "ok" or r.total != "ok"]

@@ -204,3 +204,63 @@ def test_real_curator_output_matches_the_answer_key_and_every_quote_checks_out(c
     assert [c.source_file for c in loaded if basic & {f.code for f in c.flags}] == []
     rows = compare_to_key.compare(loaded, json.loads(KEY.read_text(encoding="utf-8")))
     assert [r for r in rows if r.consumption != "ok" or r.total != "ok"] == []
+
+
+# --- the command: which ledger file it opens, creates or leaves alone ---------------------------------------
+
+def run_load(monkeypatch, tmp_path, path, *extra):
+    data = {"units": [unit(1, "laskutuskausi", "Laskutuskausi 01.03.2026 - 31.03.2026"),
+                      unit(2, "sähkönkulutus", "Sähkön kulutus 12 345,67 kWh"),
+                      unit(3, "laskun loppusumma", "Laskun loppusumma 1 890,50 EUR")]}
+    src = tmp_path / "curator.json"
+    src.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+    import sys
+    import load_curator
+    monkeypatch.setattr(sys, "argv", ["load_curator.py", str(src), "--site", "Site A", "--invoices", str(tmp_path),
+                                      "--base", str(tmp_path), "--ledger", str(path), *extra])
+    return load_curator.main()
+
+
+def test_load_curator_creates_the_schema_in_an_existing_empty_file_and_loads(tmp_path, monkeypatch):
+    import sqlite3
+    path = tmp_path / "ledger.sqlite"
+    sqlite3.connect(path).close()                  # what a bare sqlite3.connect (e.g. an old compare_to_key) leaves
+    assert path.exists() and path.stat().st_size == 0
+    assert run_load(monkeypatch, tmp_path, path) == 0
+    con = ledger.connect(path)
+    assert sorted(c.quantity for c in ledger.all_claims(con)) == ["electricity_consumed", "invoice_total_eur"]
+    con.close()
+
+
+def test_load_curator_appends_to_a_ledger_with_claims_and_keeps_its_claims_and_log(tmp_path, monkeypatch):
+    from conftest import fact
+    path = tmp_path / "ledger.sqlite"
+    con = ledger.create(path)
+    earlier = fact(source_file="earlier.pdf")
+    ledger.insert(con, [earlier])
+    ledger.approve(con, earlier.id, who="shah", reason="kept")
+    log_before = ledger.edit_log(con)
+    con.close()
+    assert run_load(monkeypatch, tmp_path, path) == 0
+    con = ledger.connect(path)
+    claims = {c.id: c for c in ledger.all_claims(con)}
+    assert len(claims) == 3 and claims[earlier.id].status == "person-approved"
+    assert ledger.edit_log(con) == log_before
+    assert run_load(monkeypatch, tmp_path, path) == 0          # again: nothing new is added, nothing is lost
+    assert len(ledger.all_claims(con)) == 3 and ledger.edit_log(con) == log_before
+    con.close()
+
+
+def test_load_curator_dry_run_creates_no_file(tmp_path, monkeypatch):
+    path = tmp_path / "ledger.sqlite"
+    assert run_load(monkeypatch, tmp_path, path, "--dry-run") == 0
+    assert not path.exists()
+
+
+def test_load_curator_still_refuses_a_ledger_with_the_old_schema(tmp_path, monkeypatch):
+    from test_ledger import old_schema_file
+    path = old_schema_file(tmp_path / "ledger.sqlite")
+    before = path.read_bytes()
+    with pytest.raises(ledger.OldSchemaError):
+        run_load(monkeypatch, tmp_path, path)
+    assert path.read_bytes() == before

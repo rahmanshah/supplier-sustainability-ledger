@@ -121,3 +121,63 @@ def test_connect_still_accepts_a_missing_or_empty_file(tmp_path):
     ledger.connect(empty).close()
     ledger.create(tmp_path / "fresh.sqlite").close()
     ledger.connect(tmp_path / "fresh.sqlite").close()
+
+
+# --- open_or_create: what load_curator uses, so an empty file left behind does not break loading ------------
+
+def old_schema_file(path):
+    """A ledger as the code made it before edits had its figure column."""
+    raw = sqlite3.connect(path)
+    raw.executescript("CREATE TABLE claims (id TEXT PRIMARY KEY);"
+                      "CREATE TABLE edits (id INTEGER PRIMARY KEY AUTOINCREMENT, claim_id TEXT NOT NULL REFERENCES claims(id),"
+                      " field TEXT NOT NULL, old_value TEXT, new_value TEXT, who TEXT NOT NULL, reason TEXT, at TEXT NOT NULL);")
+    raw.close()
+    return path
+
+
+def tables(path):
+    raw = sqlite3.connect(path)
+    names = {r[0] for r in raw.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
+    raw.close()
+    return names
+
+
+def test_open_or_create_makes_the_schema_in_a_missing_or_empty_file(tmp_path):
+    missing, empty = tmp_path / "missing.sqlite", tmp_path / "empty.sqlite"
+    sqlite3.connect(empty).close()
+    for path in (missing, empty):
+        con = ledger.open_or_create(path)
+        ledger.insert(con, [fact()])
+        assert len(ledger.all_claims(con)) == 1
+        con.close()
+        assert {"claims", "edits"} <= tables(path)
+
+
+def test_open_or_create_never_overwrites_a_ledger_that_has_claims(tmp_path):
+    path = tmp_path / "l.sqlite"
+    con = ledger.create(path)
+    c = fact()
+    ledger.insert(con, [c])
+    ledger.approve(con, c.id, who="shah", reason="kept")
+    con.close()
+    con = ledger.open_or_create(path)
+    assert [x.id for x in ledger.all_claims(con)] == [c.id] and len(ledger.edit_log(con)) == 1
+    con.close()
+
+
+def test_open_or_create_refuses_a_file_with_other_tables_and_leaves_it_alone(tmp_path):
+    path = tmp_path / "other.sqlite"
+    raw = sqlite3.connect(path)
+    raw.execute("CREATE TABLE something (x)")
+    raw.commit()
+    raw.close()
+    before = path.read_bytes()
+    with pytest.raises(ValueError, match="not a claim ledger"):
+        ledger.open_or_create(path)
+    assert path.read_bytes() == before and tables(path) == {"something"}
+
+
+def test_open_or_create_still_refuses_the_old_schema(tmp_path):
+    path = old_schema_file(tmp_path / "old.sqlite")
+    with pytest.raises(ledger.OldSchemaError):
+        ledger.open_or_create(path)

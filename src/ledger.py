@@ -118,6 +118,22 @@ def create(path: Path = DB, replace: bool = False) -> sqlite3.Connection:
     return con
 
 
+def open_or_create(path: Path = DB) -> sqlite3.Connection:
+    """Open the ledger at `path`, creating the schema if the file is missing or has no tables (an empty file left by
+    a bare sqlite3.connect). A file that already has tables is never overwritten: a ledger is opened as it is, and a
+    file with other tables is refused. An old ledger still raises OldSchemaError (from connect)."""
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    con = connect(path)
+    names = {r["name"] for r in con.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
+    if not names:
+        con.executescript(SCHEMA)
+    elif not {"claims", "edits"} <= names:
+        con.close()
+        raise ValueError(f"{path} is not a claim ledger (tables: {', '.join(sorted(names))}); it was left unchanged")
+    return con
+
+
 def _to_row(c: Claim) -> tuple:
     d = c.model_dump()
     d["flags"] = json.dumps(d["flags"], ensure_ascii=False)
