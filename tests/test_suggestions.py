@@ -150,6 +150,49 @@ def test_detail_formats_the_suggestions_rely_on(con, tmp_path, invoice_pdf):
         assert pattern.match(detail), f"{code}: {detail!r} no longer matches {pattern.pattern!r}"
 
 
+# --- value and unit not in the quote: the quote's own amount, beside the figure, without choosing -----------------
+
+NOT_CHOOSING = ("correct", "is right", "should be", "wrong")
+
+
+def assert_not_choosing(got):
+    text = " ".join(line for s in got for line in s.lines).lower()
+    assert not [w for w in NOT_CHOOSING if w in text], text
+
+
+def test_value_not_in_quote_shows_the_quotes_number_and_the_figure_without_choosing(con, tmp_path, invoice_pdf):
+    got, state, flags = flagged(con, tmp_path, fact(value=12354.67))      # the quote says 12 345,67 kWh
+    assert state == "needs" and [f.code for f in flags] == ["value_not_in_quote"]
+    assert lines_by_code(got) == [("value_not_in_quote", (
+        "The last number with a unit in the quote is 12 345.67 kWh; the figure is 12 354.67 kWh.",))]
+    assert_not_choosing(got)
+
+
+def test_unit_not_in_quote_shows_the_quotes_unit(con, tmp_path, invoice_pdf):
+    got, state, flags = flagged(con, tmp_path, fact(unit="MWh"))          # the quote says kWh
+    assert state == "needs" and [f.code for f in flags] == ["unit_not_in_quote"]
+    assert lines_by_code(got) == [("unit_not_in_quote", (
+        "The last amount with a unit in the quote is 12 345.67 kWh; the figure's unit is MWh.",))]
+    assert_not_choosing(got)
+
+
+def test_no_number_in_the_quote_gives_no_suggestion(con, tmp_path):
+    make_pdf(tmp_path / "nonum.pdf", [["Sähkön kulutus katso liite"]])
+    got, state, flags = flagged(con, tmp_path, fact(source_file="nonum.pdf", quote="Sähkön kulutus katso liite",
+                                                    value=100.0))
+    assert state == "needs" and {"value_not_in_quote", "unit_not_in_quote"} <= {f.code for f in flags}
+    assert not {"value_not_in_quote", "unit_not_in_quote"} & {s.code for s in got}
+
+
+def test_manual_figures_get_no_value_or_unit_suggestion(con, tmp_path, invoice_pdf):
+    manual = fact(value=12354.67).model_copy(update={"method": "manual"})   # a person's figure: the value check is skipped
+    got, state, flags = flagged(con, tmp_path, manual)
+    assert not {"value_not_in_quote", "unit_not_in_quote"} & {f.code for f in flags}
+    claims = ledger.all_claims(con)
+    c = next(x for x in claims if x.id == manual.id)
+    assert got == [] and review.suggestions(claims, c, "needs") == []
+
+
 def test_suggestions_are_empty_unless_the_state_is_needs(con, tmp_path, invoice_pdf):
     got, state, _ = flagged(con, tmp_path, fact(page=9))
     assert state == "needs" and got, "setup: a flagged figure that needs a decision has a suggestion"

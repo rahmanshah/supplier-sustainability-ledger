@@ -28,6 +28,7 @@ import numfmt
 import sources
 import totals
 from claims import QUANTITIES, Claim, Flag
+from load_curator import parse_amount
 
 QUANTITY_LABEL = {
     "electricity_consumed": "consumption",
@@ -545,12 +546,34 @@ def _suggest_quote_ambiguous(claims: list[Claim], c: Claim, flag: Flag) -> tuple
             f"may match only one.",)
 
 
+def _quote_amount(c: Claim) -> str | None:
+    """The last amount with a unit in the quote, as load_curator reads it, formatted like other figures; None if none."""
+    found = parse_amount(c.quote) if c.quote else None
+    return fmt_value(*found) if found else None
+
+
+def _suggest_value_not_in_quote(claims: list[Claim], c: Claim, flag: Flag) -> tuple[str, ...] | None:
+    amount = _quote_amount(c)
+    if amount is None:
+        return None
+    return (f"The last number with a unit in the quote is {amount}; the figure is {fmt_value(c.value, c.unit)}.",)
+
+
+def _suggest_unit_not_in_quote(claims: list[Claim], c: Claim, flag: Flag) -> tuple[str, ...] | None:
+    amount = _quote_amount(c)
+    if amount is None:
+        return None
+    return (f"The last amount with a unit in the quote is {amount}; the figure's unit is {c.unit}.",)
+
+
 # flag code -> rule. A flag whose code is not here gets no suggestion.
 _SUGGEST: dict[str, Callable[[list[Claim], Claim, Flag], tuple[str, ...] | None]] = {
     "source_missing": _suggest_source_missing,
     "page_out_of_range": _suggest_page_out_of_range,
     "quote_not_found": _suggest_quote_not_found,
     "quote_ambiguous": _suggest_quote_ambiguous,
+    "value_not_in_quote": _suggest_value_not_in_quote,
+    "unit_not_in_quote": _suggest_unit_not_in_quote,
 }
 
 
