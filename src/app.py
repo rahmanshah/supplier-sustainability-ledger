@@ -271,7 +271,7 @@ def approve_form(con, c, who, year, shown_ids, advance):
     ready = bool(who.strip())
     with st.form(f"approve_{c.id}", border=False):
         reason = st.text_area("Reason (required, goes to the log)", key=f"reason_{c.id}", height=96,
-                              placeholder="e.g. Both files are the same invoice; keeping this one.")
+                              placeholder="e.g. Checked the figure against the invoice page.")
         total = c.type == "computed" and c.quantity == "total_energy" and bool(c.flags)
         n = sum(x["kind"] in ("counted", "approved") for x in review.months(ledger.all_claims(con), c)) if total else 0
         label = f"Approve the total as {n} of 12 months" if total else "Approve this figure"

@@ -106,8 +106,9 @@ def test_it_shows_the_totals_the_list_the_evidence_and_the_decision(workspace, m
     assert any("width:0%" in str(c.args[0]) for c in st.markdown.call_args_list if c.args)  # and the bar itself
     assert sum("Electricity used · 1 003 kWh" in t for t in texts(st, "markdown")) == 2  # both March copies listed
     assert any("Selected" in t for t in texts(st, "markdown"))
-    assert any("Second copy of an invoice already in the ledger" in t for t in texts(st, "caption"))
-    assert any("What’s wrong" in t and "second copy of an invoice" in t for t in texts(st, "warning"))
+    assert any(t == "Same figure also in 03.pdf" for t in texts(st, "caption"))
+    assert any(t == "Same figure also in 03 (1).pdf" for t in texts(st, "caption"))
+    assert any("What’s wrong" in t and "same March figure was read from two files" in t for t in texts(st, "warning"))
     assert any(":orange-background[" in t for t in texts(st, "markdown"))                # the figure, highlighted in the quote
     assert st.image.call_args.args[0][:8] == b"\x89PNG\r\n\x1a\n"                        # the page with the quote outlined
     assert "Type your name in the sidebar first." in texts(st, "caption")
@@ -120,6 +121,33 @@ def test_with_nothing_selected_the_screen_opens_on_the_original_not_its_copy(tmp
     selected = ledger.get(open_con(tmp_path), st.session_state["selected"])
     assert selected.source_file == "A_Sahkolasku_2025-03.pdf"
     assert "Quote on **page 1** of `A_Sahkolasku_2025-03.pdf`" in texts(st, "caption")     # what Step 2 shows
+
+
+FAVOURS_ONE = ("second copy", "keeping this one", "approve this one", "the copy", "original")
+
+
+def test_nothing_shown_for_a_duplicate_pair_favours_one_of_the_files(workspace, monkeypatch):
+    con = open_con(workspace)
+    claims = ledger.all_claims(con)
+    con.close()
+    pair = [c for c in claims if c.type == "fact" and c.period == "2025-03"]
+    assert len(pair) == 2
+    labels = review.list_labels(pair)
+    for c in pair:
+        st = make_stub(state={"selected": c.id})
+        run_app(monkeypatch, st)
+        problem, hint, _ = review.explain(claims, c, "needs")
+        placeholder = next(k.kwargs["placeholder"] for k in st.text_area.call_args_list if k.kwargs.get("key") == f"reason_{c.id}")
+        note = review.row_note(claims, c, "needs", {})
+        shown = {"problem line": problem, "hint": hint, "label": review.flag_short("duplicate_invoice"),
+                 "flag sentence": review.flag_sentence("duplicate_invoice"), "list label": labels[c.id],
+                 "row note": note, "placeholder": placeholder}
+        assert any(problem in t and hint in t for t in texts(st, "warning"))       # these are what the screen showed
+        assert note in texts(st, "caption")
+        for what, text in shown.items():
+            assert text, what
+            for phrase in FAVOURS_ONE:
+                assert phrase not in text.lower(), f"{what} says {phrase!r}: {text}"
 
 
 def test_it_refreshes_the_checks_once_per_session(workspace, monkeypatch):

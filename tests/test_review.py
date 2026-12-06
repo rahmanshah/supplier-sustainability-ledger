@@ -238,7 +238,7 @@ def test_list_labels_are_unique_and_tell_the_copies_apart(con, tmp_path):
     labels = review.list_labels(review.queue(claims, only_attention=False))
     assert len(set(labels.values())) == len(labels)
     march = [t for t in labels.values() if "Mar 2025" in t]
-    assert len(march) == 2 and all("second copy" in t for t in march)
+    assert len(march) == 2 and all("same figure in another file" in t for t in march)
     assert any("03 (1).pdf" in t for t in march) and any(t.endswith("03.pdf") for t in march)
 
 
@@ -272,7 +272,8 @@ def test_explaining_a_figure_is_one_sentence_of_problem_and_one_of_what_to_do(co
     claims = setup(con, tmp_path, skip=(8,), dup=(3,))
     dup = next(c for c in claims if c.period == "2025-03" and "duplicate_invoice" in [f.code for f in c.flags])
     problem, todo, extras = review.explain(claims, dup, "needs")
-    assert "second copy" in problem.lower() and todo and isinstance(extras, list)
+    assert problem == "The same March figure was read from two files, so it may be one invoice saved twice."
+    assert todo and isinstance(extras, list)
     row = review.list_row(claims, dup, "needs", {})
     assert row["badge"] == ("● Needs a decision", "orange") and row["title"] and row["note"]
     assert "2025-03" not in row["title"]                              # plain wording, no codes
@@ -372,7 +373,7 @@ def test_search_understands_site_month_and_flag_words(con, tmp_path):
     claims = setup(con, tmp_path, skip=(8,), dup=(3,))
     r = found(claims, "show me site a march duplicates")
     assert {c.period for c in r.claims} == {"2025-03"} and len(r.claims) == 2
-    assert r.understood == ["Site A", "March", "second copy"]
+    assert r.understood == ["Site A", "March", "same figure in another file"]
     assert len(found(claims, "march").claims) == 2 and len(found(claims, "2025-03").claims) == 2
     assert found(claims, "site b").claims == []                    # no such site
     assert found(claims, "august").claims == []                    # August has no figure at all

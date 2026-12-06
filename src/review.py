@@ -151,7 +151,7 @@ def feeds(c: Claim) -> str:
 
 # flag code -> (short phrase for lists, one plain sentence). The technical detail the check wrote is shown beneath.
 FLAG_PLAIN = {
-    "duplicate_invoice": ("second copy", "This looks like a second copy of an invoice that is already in the ledger."),
+    "duplicate_invoice": ("same figure in another file", "The same figure was read from more than one file."),
     "estimated_reading": ("estimated reading", "The invoice says this reading is an estimate, not a meter reading."),
     "implausible_magnitude": ("unusual size", "This figure is far from the site's other months. It may be a wrong unit or a misread number."),
     "unit_conflict": ("units disagree", "The same invoice gives different units for this figure."),
@@ -209,7 +209,7 @@ def marker(c: Claim) -> str:
 
 
 def plain_label(c: Claim) -> str:
-    """One line for a list: 'Site A · Mar 2025 · Electricity used 47 453.27 kWh · second copy'."""
+    """One line for a list: 'Site A · Mar 2025 · Electricity used 47 453.27 kWh · same figure in another file'."""
     issue = ", ".join(dict.fromkeys(flag_short(f.code) for f in c.flags))
     when = period_label(c.period)
     if when[0].isalpha():                                  # 'March 2025' -> 'Mar 2025'
@@ -451,13 +451,13 @@ def _problem(claims: list[Claim], c: Claim, flag) -> tuple[str, str]:
         copies = [x for x in others_for_month(claims, c)
                   if (x.value, x.unit) == (c.value, c.unit) and x.source_file != c.source_file]
         if not copies:
-            return ("This looks like a second copy of an invoice that is already in the ledger.",
-                    f"Approving one copy leaves the other out of the totals, and {mon} then counts towards the {site} "
+            return (f"The same {mon} figure was read from more than one file, so it may be one invoice saved more than once.",
+                    f"Approving one of them leaves the others out of the totals, and {mon} then counts towards the {site} "
                     "total. Check the file name in Step 2 before you approve.")
         files = [Path(x.source_file).name for x in sorted([c, *copies], key=lambda x: file_order(x.source_file))]
-        n = "two" if len(files) == 2 else str(len(files))
-        return ("This looks like a second copy of an invoice that is already in the ledger.",
-                f"The same {mon} figure was read from {n} files: {_join(files)}. "
+        n, times = ("two", "twice") if len(files) == 2 else (str(len(files)), "more than once")
+        return (f"The same {mon} figure was read from {n} files, so it may be one invoice saved {times}.",
+                f"The files are {_join(files)}. "
                 f"This figure was read from {Path(c.source_file).name}. "
                 f"Approving one of them leaves the other{'' if len(files) == 2 else 's'} out of the totals, and {mon} "
                 f"then counts towards the {site} total. Check the file name in Step 2 before you approve.")
@@ -511,8 +511,9 @@ def row_note(claims: list[Claim], c: Claim, state: str, approved: dict) -> str:
     code = c.flags[0].code
     if code == "duplicate_invoice":
         also = re.search(r"also in (.+)$", c.flags[0].detail)
-        return (f"Same total also in {also[1]}" if c.quantity == "invoice_total_eur" and also
-                else "Second copy of an invoice already in the ledger")
+        if not also:
+            return "Same figure in more than one file"
+        return f"Same {'total' if c.quantity == 'invoice_total_eur' else 'figure'} also in {also[1]}"
     if c.type == "computed" and code in ("month_missing", "month_unresolved"):
         ms = months(claims, c)
         gone = _names(ms, "missing" if code == "month_missing" else "waiting")
