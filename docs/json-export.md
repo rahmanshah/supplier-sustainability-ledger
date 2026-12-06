@@ -62,6 +62,13 @@ Top level:
     - `checked`: checked by code, nothing to decide.
     - `left_out`: a person approved another figure for that month. The left-out figure keeps its stored `status`.
   - `counted`: for a monthly electricity figure, true if the stored total counts it and false if not. Null for every other figure.
+  - `notes`:
+    - For a yearly total, which months it counts (written by code).
+    - For Scope 2, null.
+    - For the factor, the note given with it when it was added.
+    - For an invoice figure, null or the fixed text "GAIK Curator reported an unresolved conflict for this figure (hint only)." written by the loader. The Curator's own description of the conflict is not stored.
+
+    A ledger loaded before 6 Dec 2026 can still hold the Curator's own conflict sentence in a figure's notes, because loading again does not change figures already in the ledger.
   - `source`: `file`, `page` and `quote` for a figure read from an invoice. Null for totals, Scope 2 and the factor; the factor's reference is in `emission_factor.reference`.
 - `decisions`: every decision a person made about a figure of this year, oldest first. Each has:
   - `claim_id`, `at`, `who` and `reason`.

@@ -95,3 +95,9 @@ person approved each figure." Do not call it validated on real invoices.
 - `data/gaik_curator/site_a.json`: Curator output for Site A (instructions v1).
 - `data/gaik_curator/site_b.json`: Curator output for Site B (instructions v2).
 - The first Site B run (instructions v1, bare quotes) is not kept; its result is in the table above.
+
+Update (6 Dec 2026):
+- The loader no longer stores the Curator's conflict sentence. A claim named in an unresolved conflict gets a fixed hint written by code: "GAIK Curator reported an unresolved conflict for this figure (hint only)."
+- Our duplicate check groups by site, period, quantity, value and unit; it does not use the invoice number.
+- There is no `extract()` interface or OpenAI extractor in `src/`; extraction runs in the Knowledge Curator.
+- The repeatable comparison now exists as `src/compare_to_key.py`.

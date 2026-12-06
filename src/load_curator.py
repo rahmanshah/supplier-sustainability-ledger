@@ -13,7 +13,9 @@ Any other topic is skipped and listed in the result (for example a remark about 
 Topic names differ between runs (Finnish or English), so both spellings are accepted.
 
 The Curator's own `conflicts` are only hints. Its unit_ids were not always right in testing
-(docs/gaik-curator-evaluation.md), so a conflict becomes a note on the claims it names, never a flag.
+(docs/gaik-curator-evaluation.md), so an unresolved conflict becomes a note on the claims it names, never a flag.
+The note is a fixed text written by code (CONFLICT_HINT). Nothing the model wrote is stored: not the conflict's
+description, not a unit's summary, not the `missing` list. Only the quote is kept, and the checks re-find it in the PDF.
 
 Usage: uv run python src/load_curator.py data/gaik_curator/site_a.json --site "Site A"
          [--invoices data/invoices] [--ledger data/ledger.sqlite] [--model "GPT-6 Luna (GAIK demo)"] [--dry-run]
@@ -45,6 +47,10 @@ _AMOUNT = re.compile(r"(?<![\d,.])(-?\d{1,3}(?: \d{3})+(?:,\d+)?|-?\d+(?:,\d+)?)
                      re.IGNORECASE)
 _UNIT_CANON = {"kwh": "kWh", "mwh": "MWh", "eur": "EUR"}
 _PAGE = re.compile(r"(\d+)")
+# The note a claim gets when the Curator lists it in an unresolved conflict. Written here, by code: the Curator's own
+# description of the conflict is model-written text and is never stored (CLAUDE.md: no model-written text next to
+# a figure).
+CONFLICT_HINT = "GAIK Curator reported an unresolved conflict for this figure (hint only)."
 
 
 @dataclass(frozen=True)
@@ -134,11 +140,10 @@ def curator_claims(data: dict, site: str, resolve: Callable[[str], str] = lambda
     for conflict in data.get("conflicts", []):
         if conflict.get("status") != "unresolved":
             continue
-        note = f"GAIK Curator conflict (unresolved, a hint only): {conflict.get('description', '')}".strip()
         for uid in conflict.get("unit_ids", []):
             c = by_unit_id.get(uid)
             if c is not None:
-                by_unit_id[uid] = c.model_copy(update={"notes": note})
+                by_unit_id[uid] = c.model_copy(update={"notes": CONFLICT_HINT})
                 out.claims = [by_unit_id[uid] if x.id == c.id else x for x in out.claims]
     return out
 

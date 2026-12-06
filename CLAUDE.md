@@ -49,6 +49,8 @@ page and quote it came from, checked by code, approved by a person. Built on Lin
   - `uv run python src/check_ledger.py`
   - `uv run python src/compare_to_key.py`
   - `uv run streamlit run src/app.py`, then open http://localhost:8501
+  - `uv run python src/export_json.py --ledger data/ledger.sqlite --year 2025 --out figures-2025.json`
+    (read-only; add `--require-complete` to write nothing unless the year is complete)
 
 ## Layout
 - src/claims.py   the claim record: one row per figure, with where it came from and how far it is trusted
@@ -88,7 +90,7 @@ page and quote it came from, checked by code, approved by a person. Built on Lin
 - Scope 2 is stored as tCO2 (CO2 only, not tCO2e), because the grid factor is a CO2 factor.
 
 ## Open decisions and candidates (from the Wizard trial)
-- Counting rule: implemented (30 Nov, aaeb994) in totals.choose: a month counts when person-approved, or when its one claim has no flags; flagged claims wait for a person.
+- Counting rule: implemented (30 Nov, aaeb994) in totals.choose: a month counts when a person approved exactly one figure for it, or when its one claim is not open (a claim the checks never ran on is still open); flagged claims wait for a person.
 - Site cross-check: add a check that every file of a site shows the same metering point ID (candidate, not this week).
 - Use GAIK extraction_eval (ExtractionEvaluator) in our evaluation (candidate).
 - GAIK Extractor (DataExtractor) as an alternative to Knowledge Curator for a fixed field set (candidate; interface is in docs/gaik-wizard-trial.md).
