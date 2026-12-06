@@ -25,7 +25,7 @@ page and quote it came from, checked by code, approved by a person. Built on Lin
 - MIT licence. Code adapted from Lingonberry keeps its header naming the source and copyright holder.
 - Avoid GPL/AGPL code and non-commercial (NC) data.
 - Hosted GAIK demo: synthetic files only. Curator output kept in data/gaik_curator/ is from synthetic invoices.
-- No model-written summaries are stored or shown next to figures: only value, unit, quote, file and page (the EU AI Act screening in docs/ai-act-screening/ turned on this).
+- No model-written text is stored or shown next to figures: an invoice figure keeps only value, unit, quote, file and page, plus the fixed code-written hint load_curator.CONFLICT_HINT in notes when the Curator reported an unresolved conflict for it (the EU AI Act screening in docs/ai-act-screening/ turned on this).
 - Never run the hosted Wizard or any hosted GAIK tool with real invoices; synthetic data only.
 - data/ledger.sqlite and data/ledger.backup.sqlite are never committed (they match data/ledger*.sqlite in .gitignore).
 - The JSON export CLI (src/export_json.py main) opens the ledger with ledger.connect(path, read_only=True) and must never

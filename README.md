@@ -130,7 +130,7 @@ Details in [docs/gaik-wizard-trial.md](docs/gaik-wizard-trial.md); the Wizard's 
 ## EU AI Act
 
 A preliminary self-screening (30 Nov 2026) is in [docs/ai-act-screening/](docs/ai-act-screening/). It is not legal advice.
-The tool generates and stores no free-text summaries: for each figure it keeps only the value, unit, exact quote, file, page and how the figure was obtained.
+The tool generates and stores no free-text summaries, and no text written by a model is stored: for each invoice figure it keeps the value, unit, exact quote, file, page and how the figure was obtained. The only other text is a fixed hint written by code in the figure's notes (`load_curator.CONFLICT_HINT`), added when the GAIK Curator reported an unresolved conflict for that figure.
 
 ## Credits and licence
 
