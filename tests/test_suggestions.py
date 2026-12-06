@@ -235,7 +235,7 @@ def test_unit_conflict_lists_both_lines_and_picks_neither(con, tmp_path):
     assert state == "needs" and [f.code for f in flags] == ["unit_conflict"]
     assert lines_by_code(got) == [("unit_conflict", (
         "The invoice gives the same figure in different units: p.1: 43325.32 MWh; p.2: 43325.32 kWh. "
-        "Compare the lines on those pages.",))]
+        "Compare those lines on the invoice.",))]
     assert_not_choosing(got)
 
 
@@ -245,7 +245,7 @@ def test_value_conflict_lists_both_values(con, tmp_path):
     assert state == "needs" and [f.code for f in flags] == ["value_conflict"]
     assert lines_by_code(got) == [("value_conflict", (
         "The invoice gives the same figure with different values: p.1: 12345.67 kWh; p.2: 12354.67 kWh. "
-        "Compare the lines on those pages.",))]
+        "Compare those lines on the invoice.",))]
     assert_not_choosing(got)
 
 

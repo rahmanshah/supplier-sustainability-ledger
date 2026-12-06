@@ -577,14 +577,14 @@ def _suggest_unit_conflict(claims: list[Claim], c: Claim, flag: Flag) -> tuple[s
     m = UNIT_CONFLICT_DETAIL.match(flag.detail)
     if not m:
         return None
-    return (f"The invoice gives the same figure in different units: {m['where']}. Compare the lines on those pages.",)
+    return (f"The invoice gives the same figure in different units: {m['where']}. Compare those lines on the invoice.",)
 
 
 def _suggest_value_conflict(claims: list[Claim], c: Claim, flag: Flag) -> tuple[str, ...] | None:
     m = VALUE_CONFLICT_DETAIL.match(flag.detail)
     if not m:
         return None
-    return (f"The invoice gives the same figure with different values: {m['where']}. Compare the lines on those pages.",)
+    return (f"The invoice gives the same figure with different values: {m['where']}. Compare those lines on the invoice.",)
 
 
 def _suggest_implausible_magnitude(claims: list[Claim], c: Claim, flag: Flag) -> tuple[str, ...] | None:
