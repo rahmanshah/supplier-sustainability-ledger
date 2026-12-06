@@ -127,7 +127,9 @@ def test_rebuild_adds_keeps_unchanged_and_replaces_changed_totals(con):
     with pytest.raises(KeyError):
         ledger.get(con, t1.id)
     assert ledger.get(con, t2.id).status == "open"
-    assert ledger.edit_log(con, t1.id) == []
+    old_log = ledger.edit_log(con, t1.id)                                      # the old total's log is kept
+    assert [(e["who"], e["reason"]) for e in old_log if e["who"] != "code"] == [("shah", "accepted 11 months for the test")]
+    assert {json.loads(e["figure"])["value"] for e in old_log} == {t1.value}    # and says which figure it was about
 
 
 def test_rebuild_replaces_a_total_when_a_person_corrects_the_value_of_one_of_its_inputs(con):
@@ -141,7 +143,9 @@ def test_rebuild_replaces_a_total_when_a_person_corrects_the_value_of_one_of_its
     assert (added, removed) == (2, 2)                                              # total and Scope 2 both rebuilt
     t2 = next(c for c in ledger.all_claims(con) if c.quantity == "total_energy")
     assert t2.value == pytest.approx(t1.value + (2000.0 - cs[5].value) / 1000) and t2.status == "open"
-    assert ledger.edit_log(con, t1.id) == [] or t2.id == t1.id                     # the approval of the old figure is gone
+    approval = [e for e in ledger.edit_log(con, t1.id) if (e["who"], e["reason"]) == ("test", "accepted")]
+    assert len(approval) == 1 and json.loads(approval[0]["figure"])["value"] == t1.value   # the approval of the old
+    # figure stays in the log, recording that figure; it does not carry over to the new one (t2 is open, above)
     assert ledger.rebuild_computed(con, totals.build_totals(ledger.all_claims(con))) == (0, 0)   # and now it is stable
 
 

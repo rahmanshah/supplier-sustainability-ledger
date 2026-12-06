@@ -1,3 +1,6 @@
+import json
+import sqlite3
+
 import pytest
 
 import ledger
@@ -78,3 +81,43 @@ def test_approve_and_record_check_log_only_changes(con):
     assert fields == [("status", "code"), ("status", "shah")]
     ledger.record_check(con, c.id, "open", [Flag(code="x", detail="y")])
     assert ledger.get(con, c.id).flags == [Flag(code="x", detail="y")]
+
+
+def test_every_edits_row_carries_a_snapshot_of_the_figure_after_the_change(con):
+    c = fact()
+    ledger.insert(con, [c])
+    ledger.record_check(con, c.id, "code-checked", [])                         # code
+    ledger.edit(con, c.id, {"value": 12346.0}, who="shah", reason="typo")      # a person's correction
+    ledger.approve(con, c.id, who="anna", reason="fine")                       # no change: nothing logged
+    ledger.record_check(con, c.id, "person-approved", [Flag(code="x")])        # code again
+    log = ledger.edit_log(con, c.id)
+    assert [(e["who"], e["field"]) for e in log] == [("code", "status"), ("shah", "value"), ("shah", "method"),
+                                                     ("shah", "status"), ("code", "flags")]
+    base = {"site": "Site A", "period": "2026-03", "quantity": "electricity_consumed", "type": "fact", "unit": "kWh"}
+    assert [json.loads(e["figure"]) for e in log] == [{**base, "value": 12345.67}] + [{**base, "value": 12346.0}] * 4
+
+
+def test_edits_has_no_foreign_key_so_a_row_outlives_its_claim(con):
+    assert con.execute("PRAGMA foreign_key_list(edits)").fetchall() == []
+    cols = {r["name"]: r for r in con.execute("PRAGMA table_info(edits)")}
+    assert cols["figure"]["notnull"] == 1 and cols["claim_id"]["notnull"] == 1
+
+
+def test_connect_refuses_a_ledger_with_the_old_edits_schema(tmp_path):
+    old = tmp_path / "old.sqlite"
+    raw = sqlite3.connect(old)
+    raw.executescript("CREATE TABLE claims (id TEXT PRIMARY KEY);"
+                      "CREATE TABLE edits (id INTEGER PRIMARY KEY AUTOINCREMENT, claim_id TEXT NOT NULL REFERENCES claims(id),"
+                      " field TEXT NOT NULL, old_value TEXT, new_value TEXT, who TEXT NOT NULL, reason TEXT, at TEXT NOT NULL);")
+    raw.close()
+    with pytest.raises(ledger.OldSchemaError, match="older ledger schema"):
+        ledger.connect(old)
+
+
+def test_connect_still_accepts_a_missing_or_empty_file(tmp_path):
+    ledger.connect(tmp_path / "new.sqlite").close()                           # missing: created, as before
+    empty = tmp_path / "empty.sqlite"
+    sqlite3.connect(empty).close()
+    ledger.connect(empty).close()
+    ledger.create(tmp_path / "fresh.sqlite").close()
+    ledger.connect(tmp_path / "fresh.sqlite").close()

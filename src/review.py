@@ -13,6 +13,7 @@ from __future__ import annotations
 import csv
 import hashlib
 import io
+import json
 import re
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
@@ -577,8 +578,36 @@ def fmt_clock(iso: str | None) -> str:
         return iso or ""
 
 
+def snapshot_of(e: dict) -> dict:
+    """The figure an edits row was about, as it was right after the change (ledger.figure_snapshot)."""
+    return json.loads(e["figure"])
+
+
+def figure_of(c: Claim) -> dict:
+    """A claim's current figure, in the same form as an edits row's snapshot."""
+    return json.loads(ledger.figure_snapshot(c))
+
+
+def amount(f: dict) -> str:
+    """'11.07 MWh' for a computed figure (two decimals), '47 453.27 kWh' for a read one."""
+    return fmt_total(f["value"], f["unit"]) if f["type"] == "computed" else fmt_value(f["value"], f["unit"])
+
+
+def figure_text(f: dict) -> str:
+    """'Site A · 2025 · Total electricity 11.07 MWh' from a snapshot."""
+    return f"{f['site'] or 'All sites'} · {period_label(f['period'])} · {QUANTITY_PLAIN.get(f['quantity'], f['quantity'])} {amount(f)}"
+
+
+SAME_FIGURE = ("site", "period", "quantity", "value", "unit")
+
+
+def same_figure(a: dict, b: dict) -> bool:
+    return all(a[k] == b[k] for k in SAME_FIGURE)
+
+
 def decisions(edits: list[dict]) -> list[dict]:
-    """People's edits grouped into decisions (one approval or correction logs several rows at one time)."""
+    """People's edits grouped into decisions (one approval or correction logs several rows at one time). Each
+    decision carries `figure`: the snapshot of the figure it was about, as it was right after the decision."""
     groups: dict[tuple, dict] = {}
     for e in edits:
         if e["who"] == "code":
@@ -591,41 +620,90 @@ def decisions(edits: list[dict]) -> list[dict]:
         content = [e for e in g["rows"] if e["field"] not in ("status", "method")]
         g["what"] = "Corrected" if content else "Approved"
         g["detail"] = "; ".join(f"{e['field']}: {e['old_value']} → {e['new_value']}" for e in content)
+        g["figure"] = snapshot_of(g["rows"][-1])
         out.append(g)
     return out
 
 
-def approvals(edits: list[dict]) -> dict[str, dict]:
-    """claim id -> who, when and why of the latest decision on it."""
-    return {g["claim_id"]: {"who": g["who"], "at": g["at"], "reason": g["reason"]} for g in decisions(edits)}
+def approvals(edits: list[dict], claims: list[Claim]) -> dict[str, dict]:
+    """claim id -> who, when and why of the latest decision that still holds: the claim is person-approved now and
+    the decision was about the figure it has now. A decision about an earlier figure (a total rebuilt under the same
+    id after an input changed) is history, not the current decision, and is not returned."""
+    now = {c.id: figure_of(c) for c in claims if c.status == "person-approved"}
+    return {g["claim_id"]: {"who": g["who"], "at": g["at"], "reason": g["reason"]} for g in decisions(edits)
+            if g["claim_id"] in now and same_figure(g["figure"], now[g["claim_id"]])}
+
+
+def _flagged(codes) -> str:
+    return "Flagged by code: " + ", ".join(dict.fromkeys(flag_short(code) for code in codes))
 
 
 def timeline(edits: list[dict], c: Claim) -> list[dict]:
-    """History of one figure for the screen: where it came from, what the checks found, then people's decisions."""
+    """History of one figure for the screen: where it came from, what the checks found, then people's decisions.
+
+    A computed claim is rebuilt under the same id when an input's value changes, so its log can span several
+    figures. The log is split where the snapshot's value or unit changes without a person's value or unit edit in the
+    same decision; each change gets an entry saying that earlier decisions applied to the earlier figure. The first
+    entry then describes the first figure (with its own time), and "Added up by code from N monthly figures" is
+    shown for the current figure only, with the time of its first log row. If the figure changed after the last log
+    row, a final entry says what it is now and its status."""
     mine = [e for e in edits if e["claim_id"] == c.id]
-    start = mine[0]["at"] if mine else None
+    by_person = {(e["at"], e["who"]) for e in mine if e["field"] in ("value", "unit")}
+    versions: list[list[dict]] = [[]]
+    for e in mine:
+        prev = versions[-1][-1] if versions[-1] else None
+        if prev is not None and (snapshot_of(e)["value"], snapshot_of(e)["unit"]) != (snapshot_of(prev)["value"], snapshot_of(prev)["unit"]) \
+                and (e["at"], e["who"]) not in by_person:
+            versions.append([])
+        versions[-1].append(e)
+    now = figure_of(c)
+    stale_tail = bool(mine) and (snapshot_of(mine[-1])["value"], snapshot_of(mine[-1])["unit"]) != (now["value"], now["unit"])
+    changed = len(versions) > 1 or stale_tail
+
     if c.type == "computed":
         made = (f"Added up by code from {len(c.inputs)} monthly figures" if c.quantity == "total_energy"
                 else "Computed by code from other figures")
+        first_made = f"{'Added up' if c.quantity == 'total_energy' else 'Computed'} by code: {amount(snapshot_of(mine[0]))}" if changed else made
     else:
         made = f"Read by the model from page {c.page} of {Path(c.source_file).name}" if c.source_file else "Entered"
-    out = [{"when": fmt_when(start), "what": made}]
-    if c.flags:
-        out.append({"when": fmt_when(start), "what": "Flagged by code: " + ", ".join(dict.fromkeys(flag_short(f.code) for f in c.flags))})
-    for g in decisions(mine):
-        out.append({"when": fmt_when(g["at"]), "what": f"{g['what']} by {g['who']}: {g['reason']}"})
+        first_made = made
+
+    out = []
+    for n, rows in enumerate(versions):
+        start = fmt_when(rows[0]["at"]) if rows else fmt_when(None)
+        current = n == len(versions) - 1 and not stale_tail
+        if n == 0:
+            out.append({"when": start, "what": first_made})
+        else:
+            was = snapshot_of(versions[n - 1][-1])
+            out.append({"when": start, "what": f"Figure changed from {amount(was)} to {amount(snapshot_of(rows[0]))} "
+                                               "after an input changed; earlier decisions applied to the earlier figure"})
+            if current:
+                out.append({"when": start, "what": made})
+        if current and c.flags:
+            out.append({"when": start, "what": _flagged(f.code for f in c.flags)})
+        elif not current:                   # an earlier figure: the flags it had, as its last check wrote them
+            last = next((json.loads(e["new_value"] or "[]") for e in reversed(rows) if e["field"] == "flags"), [])
+            if last:
+                out.append({"when": start, "what": _flagged(f["code"] for f in last)})
+        for g in decisions(rows):
+            out.append({"when": fmt_when(g["at"]), "what": f"{g['what']} by {g['who']}: {g['reason']}"})
+    if stale_tail:
+        if c.flags:
+            out.append({"when": "", "what": _flagged(f.code for f in c.flags)})
+        out.append({"when": "", "what": f"Figure is now {amount(now)} after an input changed ({made[0].lower() + made[1:]}); "
+                                        f"status: {STATUS_PLAIN[c.status][0].lower() + STATUS_PLAIN[c.status][1:]}"})
     return out
 
 
-def audit_rows(edits: list[dict], claims: list[Claim]) -> list[dict]:
-    """Every decision people made, newest first. The first five columns are for the screen; the CSV has all."""
-    by_id = {c.id: c for c in claims}
+def audit_rows(edits: list[dict], claims: list[Claim] | None = None) -> list[dict]:
+    """Every decision people made, newest first. The first five columns are for the screen; the CSV has all.
+    The Figure column comes from each edits row's own snapshot, never from the claim as it is now (a rebuilt total
+    keeps its id, so the claim row may describe a later figure than the one decided on). `claims` is not used; it is
+    accepted so existing callers need not change."""
     rows = []
     for g in reversed(decisions(edits)):
-        c = by_id.get(g["claim_id"])
-        figure = "(removed figure)" if c is None else (
-            f"{c.site or 'All sites'} · {period_label(c.period)} · {QUANTITY_PLAIN.get(c.quantity, c.quantity)} "
-            + (fmt_total(c.value, c.unit) if c.type == "computed" else fmt_value(c.value, c.unit)))
+        figure = figure_text(g["figure"])
         rows.append({"When": fmt_when(g["at"], with_year=True), "Who": g["who"], "Figure": figure,
                      "Decision": "✓ Approved" if g["what"] == "Approved" else "Corrected", "Reason": g["reason"],
                      "Detail": g["detail"], "Figure id": g["claim_id"], "At": g["at"]})

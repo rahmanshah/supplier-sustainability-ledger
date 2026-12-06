@@ -1,8 +1,11 @@
 """Claim ledger: data/ledger.sqlite with two tables.
 
   claims  one row per figure (see src/claims.py for the record and its rules)
-  edits   append-only log of every change to a claim: who, when, which field, old and new value, why.
-          People edit through edit() / approve(); the checks write through record_check().
+  edits   append-only log of every change to a claim: who, when, which field, old and new value, why, and
+          `figure`, a JSON snapshot of the claim right after the change ({site, period, quantity, type, value,
+          unit}), so a row still says what was decided after the claim itself has been replaced or removed.
+          People edit through edit() / approve(); the checks write through record_check(). Nothing deletes or
+          updates an edits row. claim_id has no foreign key: a row outlives the claim it is about.
 
 Adapted from Lingonberry (junction26-lingonberry-equal-care, MIT, Copyright (c) 2026 Shah Rahman),
 src/ledger.py. Differences: pydantic record, an edit log, and create() refuses to overwrite an existing
@@ -53,25 +56,52 @@ CREATE TABLE claims (
 );
 CREATE TABLE edits (
     id        INTEGER PRIMARY KEY AUTOINCREMENT,
-    claim_id  TEXT NOT NULL REFERENCES claims(id),
+    claim_id  TEXT NOT NULL,
     field     TEXT NOT NULL,
     old_value TEXT,
     new_value TEXT,
     who       TEXT NOT NULL,
     reason    TEXT,
-    at        TEXT NOT NULL
+    at        TEXT NOT NULL,
+    figure    TEXT NOT NULL
 );
 """
+
+# What an edits row records about the claim it is about (see figure_snapshot).
+FIGURE_FIELDS = ("site", "period", "quantity", "type", "value", "unit")
+
+
+class OldSchemaError(RuntimeError):
+    """The ledger file was created by an older version of this code."""
 
 
 def _now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
+def figure_snapshot(c: Claim) -> str:
+    """The claim as an edits row records it: JSON {site, period, quantity, type, value, unit}. Every writer of an
+    edits row uses this, so the log describes the figure even after the claim row is replaced or gone."""
+    return json.dumps({f: getattr(c, f) for f in FIGURE_FIELDS}, ensure_ascii=False)
+
+
+def _check_schema(con: sqlite3.Connection, path) -> None:
+    """Refuse a ledger whose edits table predates the `figure` column. A new or empty file passes."""
+    cols = {r["name"] for r in con.execute("PRAGMA table_info(edits)")}
+    if cols and "figure" not in cols:
+        con.close()
+        raise OldSchemaError(
+            f"{path} was created with an older ledger schema: its edits table has no 'figure' column. There is no "
+            "migration. Move the file aside (it holds the old edit log), then create the ledger again: load the "
+            "figures (load_curator.py) and compute the totals (compute_totals.py), or copy in a backup that was "
+            "regenerated with the current code.")
+
+
 def connect(path: Path = DB) -> sqlite3.Connection:
     con = sqlite3.connect(path)
     con.row_factory = sqlite3.Row
     con.execute("PRAGMA foreign_keys = ON")
+    _check_schema(con, path)
     return con
 
 
@@ -118,18 +148,20 @@ def insert(con: sqlite3.Connection, claims: list[Claim]) -> None:
 def rebuild_computed(con: sqlite3.Connection, claims: list[Claim]) -> tuple[int, int]:
     """Make the ledger's computed claims exactly `claims`. Returns (added, removed).
 
-    Computed claims are derived: a person never edits one (edit() refuses), so their log holds only automated
-    checks and is dropped with them. A computed claim that is unchanged (same id, so the same inputs, and the same
-    figure) is kept as it is, including a person's approval. One whose inputs changed has a new id. One whose
-    inputs are the same claims but whose figure changed (a person corrected an input's value) is replaced too:
-    an approval of the old figure does not carry over to the new one."""
+    Computed claims are derived: a person never edits one (edit() refuses), but a person may approve one (for
+    example a total over 11 months), so their log can hold people's decisions as well as automated checks.
+    A computed claim that is unchanged (same id, so the same inputs, and the same figure) is kept as it is,
+    including a person's approval. One whose inputs changed has a new id. One whose inputs are the same claims but
+    whose figure changed (a person corrected an input's value) is replaced too, under the same id: an approval of
+    the old figure does not carry over to the new one.
+    Only claim rows are removed. The edits table is never touched: every row stays, and its `figure` snapshot
+    says which figure it was about."""
     wanted = {c.id: c for c in claims}
     have = {r["id"]: (r["value"], r["unit"]) for r in con.execute("SELECT id, value, unit FROM claims WHERE type = 'computed'")}
     stale = sorted(i for i, figure in have.items() if i not in wanted or figure != (wanted[i].value, wanted[i].unit))
     if stale:
         marks = ", ".join("?" * len(stale))
         with con:
-            con.execute(f"DELETE FROM edits WHERE claim_id IN ({marks})", stale)
             con.execute(f"DELETE FROM claims WHERE id IN ({marks})", stale)
     kept = set(have) - set(stale)
     new = [c for i, c in wanted.items() if i not in kept]
@@ -166,19 +198,21 @@ def _show(v) -> str | None:
 
 def _write(con: sqlite3.Connection, old: Claim, new: Claim, fields: tuple[str, ...], who: str,
            reason: str | None, at: str | None) -> list[str]:
-    """Update the claim row and log one edits row per field that actually changed. Returns those fields."""
+    """Update the claim row and log one edits row per field that actually changed. Returns those fields.
+    This is the only place that writes edits rows; each carries figure_snapshot(new)."""
     changed = [f for f in fields if getattr(old, f) != getattr(new, f)]
     if not changed:
         return []
     at = at or _now()
+    figure = figure_snapshot(new)
     with con:
         sets = ", ".join(f"{f} = ?" for f in changed)
         vals = [json.dumps([x.model_dump() for x in getattr(new, f)], ensure_ascii=False) if f == "flags"
                 else getattr(new, f) for f in changed]
         con.execute(f"UPDATE claims SET {sets} WHERE id = ?", (*vals, old.id))
         con.executemany(
-            "INSERT INTO edits (claim_id, field, old_value, new_value, who, reason, at) VALUES (?,?,?,?,?,?,?)",
-            [(old.id, f, _show(getattr(old, f)), _show(getattr(new, f)), who, reason, at) for f in changed])
+            "INSERT INTO edits (claim_id, field, old_value, new_value, who, reason, at, figure) VALUES (?,?,?,?,?,?,?,?)",
+            [(old.id, f, _show(getattr(old, f)), _show(getattr(new, f)), who, reason, at, figure) for f in changed])
     return changed
 
 

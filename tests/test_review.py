@@ -278,7 +278,7 @@ def test_the_audit_log_lists_every_human_decision_newest_first_and_downloads_as_
     assert rows[0]["At"] >= rows[1]["At"]
     data = review.audit_csv(rows)
     assert data.startswith(b"\xef\xbb\xbf") and b"second, with comma" in data
-    assert review.approvals(edits)[a.id]["reason"] == "first reason"
+    assert review.approvals(edits, claims)[a.id]["reason"] == "first reason"
     assert len(review.timeline(edits, a)) >= 1
 
 

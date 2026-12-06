@@ -404,7 +404,7 @@ def main():
     totals_row(claims, before)
 
     state = review.states(claims)
-    approved = review.approvals(edits)
+    approved = review.approvals(edits, everything)
     needs = review.queue(claims)
     if not needs and (st.session_state.get("filter") or "needs") == "needs" and not st.session_state.get("query", "").strip():
         empty_state(claims, edits, year)
