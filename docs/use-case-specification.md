@@ -40,7 +40,7 @@ The filled canvas is also supplied as `GenAI_Product_Canvas_Supplier_Sustainabil
 1. **Normalize.** The GAIK Source Normalizer (PyMuPDF, no model) converts invoices to text with `[Page N]` markers.
 2. **Extract.** The GAIK Knowledge Curator extracts facts with topic `electricity_invoices` and three required items: billing period, electricity consumption with unit, invoice total in EUR. Each fact has a quote, file and page.
 3. **Load.** `load_curator.py` turns the Curator JSON into claims in the ledger. A claim is a `fact`, a `computed` value or an `assumption`.
-4. **Check.** Code checks each claim. Status moves from `open` to `code-checked`, then `judge-approved` (an LLM validator also rated the claim ok, not suspect), and finally `person-approved`. A person's decision is always the last step.
+4. **Check.** Code checks each claim. Status moves from `open` to `code-checked`, and finally `person-approved`. A further status, `judge-approved`, is reserved for a validator that is not built yet; no code sets it. A person's decision is always the last step.
 5. **Decide.** The person works through the figures that need a decision: Step 1 pick a figure, Step 2 see the evidence (quote and the PDF page with the line outlined), Step 3 approve as it is or correct it with a required reason.
 6. **Compute.** Scope 2 = MWh × 26 g CO2/kWh, shown in tCO2. This is CO2 only and location-based. The factor is the Fingrid 2025 volume-weighted average (SASB IF-EU-110a.2) and is stored as an assumption with its source.
 7. **Export.** The figures CSV (offered when nothing is left to decide) and the audit log CSV.

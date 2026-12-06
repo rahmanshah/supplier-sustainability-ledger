@@ -18,7 +18,8 @@ read from, or computed from, a supplier's own documents.
   status  how far it is trusted, weakest first
             open            not checked yet, or a check raised a flag; needs attention
             code-checked    passed every code check that applies to its type
-            judge-approved  also passed the LLM validator (GAIK Validator or similar): ok, not suspect
+            judge-approved  reserved for an LLM validator that is not built yet; no code sets it. If set, the
+                            checks keep it while the claim has no flags, and totals count it like code-checked
             person-approved a person accepted or corrected it; this is the only status that overrides flags
   flags   list of {code, detail}: what the checks found. Cleared by a re-run when the problem is gone.
   inputs  claim ids a computed claim is calculated from. A computed claim is never better than its inputs.

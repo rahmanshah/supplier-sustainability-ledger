@@ -1,4 +1,4 @@
-"""Review screen, built to the design handoff (README.md): totals on top, then three steps left to right:
+"""Review screen (Streamlit) over the claim ledger: totals on top, then three steps left to right:
 1 pick a figure, 2 check the evidence, 3 decide.
 
 Run from the repo root:  uv run streamlit run src/app.py

@@ -60,13 +60,18 @@ page and quote it came from, checked by code, approved by a person. Built on Lin
 - src/compare_to_key.py  compare the ledger's invoice facts with the generator's answer key (synthetic data only)
 - src/make_invoices.py  generate synthetic Finnish-style electricity invoices for the demo, plus an answer key
 - src/openai_client.py  thin wrapper around the OpenAI SDK: one structured call, raw response saved to disk
+  (used only by smoke_openai.py; extraction itself runs outside the repo, in the GAIK Knowledge Curator)
   (adapted from Lingonberry's gemini.py)
 - src/smoke_openai.py  manual smoke test for openai_client: one real API call with a synthetic invoice line
 - src/review.py  logic behind the review screen (no Streamlit, tested without a browser)
 - src/app.py  the review screen: totals on top, then 1 pick a figure, 2 check the evidence, 3 decide
 - docs/gaik-curator-evaluation.md  how the GAIK Knowledge Curator was tested and what it found
 - docs/gaik-wizard-trial.md  how GAIK Solution Wizard V2 was tried on the same use case and what it showed
-- docs/gaik-wizard-v2/  the Wizard's output, verbatim (README and five generated documents)
+- docs/gaik-wizard-v2/wizard-output.txt  the Wizard's output, verbatim: one file holding its README and five generated
+  documents (Canvas, Technical Specification, User Guide, Developer Guide, Evaluation Plan)
+- docs/use-case-specification.md  the hackathon use case specification (GenAI Product Canvas, users, limits)
+- docs/GenAI_Product_Canvas_Supplier_Sustainability_Ledger.pptx  the filled GenAI Product Canvas
+- docs/sample-outputs/  figures CSV, audit log CSV and a screenshot from a full review of the synthetic data
 
 ## Review screen
 - The logic and wording live in src/review.py (tested without a browser); src/app.py only lays them out.
