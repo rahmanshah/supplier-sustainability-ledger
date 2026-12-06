@@ -6,10 +6,12 @@ tmp_path (the `con` fixture); data/ledger.sqlite is never opened.
 import hashlib
 import inspect
 import re
+from datetime import datetime, timezone
 
 import pytest
 
 import checks
+import export_json
 import ledger
 import review
 from claims import Claim, Flag
@@ -207,11 +209,13 @@ def test_manual_figures_get_no_value_or_unit_suggestion(con, tmp_path, invoice_p
 
 # --- the domain checks: two lines of one invoice that disagree, and a month far from the site's others ------------
 
-def unit_conflict_pair(tmp_path, file="sep.pdf", period="2026-09"):
+def unit_conflict_pair(tmp_path, file="sep.pdf", period="2026-09", site="Site A"):
     """One invoice that gives the same figure in MWh on page 1 and in kWh on page 2."""
     make_pdf(tmp_path / file, [["Sähkön kulutus 43 325,32 MWh"], ["Kulutus jaksolla 43 325,32 kWh"]])
-    return (fact(source_file=file, page=1, period=period, value=43325.32, unit="MWh", quote="Sähkön kulutus 43 325,32 MWh"),
-            fact(source_file=file, page=2, period=period, value=43325.32, unit="kWh", quote="Kulutus jaksolla 43 325,32 kWh"))
+    return (fact(site=site, source_file=file, page=1, period=period, value=43325.32, unit="MWh",
+                 quote="Sähkön kulutus 43 325,32 MWh"),
+            fact(site=site, source_file=file, page=2, period=period, value=43325.32, unit="kWh",
+                 quote="Kulutus jaksolla 43 325,32 kWh"))
 
 
 def value_conflict_pair(tmp_path, file="two.pdf", period="2026-10"):
@@ -440,6 +444,60 @@ def test_supplier_request_is_pure(con, tmp_path):
     before = snapshot(con, tmp_path)
     review.supplier_request("Site A", "2025", ["2025-08"], "Example Energy Oy")
     assert snapshot(con, tmp_path) == before
+
+
+# --- nothing a suggestion says reaches an export ----------------------------------------------------------------------
+
+EXPORT_NOW = datetime(2026, 12, 6, 12, 0, 0, tzinfo=timezone.utc)      # as in tests/test_export_json.py
+TEMPLATE_SENTENCES = ("We cannot find the electricity invoice", "Metering point ID: [add the metering point ID]")
+
+
+def exports(con, year="2025"):
+    """The three downloads, built as the app builds them: the JSON export, the figures CSV and the audit CSV."""
+    claims, edits = ledger.all_claims(con), ledger.edit_log(con)
+    return {"json": export_json.to_bytes(export_json.figures_json(claims, edits, year, now=EXPORT_NOW)),
+            "figures csv": review.figures_csv(review.in_year(claims, year)),
+            "audit csv": review.audit_csv(review.audit_rows(edits, claims))}
+
+
+def found_in(downloads, texts):
+    """(download, text) for every whole text that appears in a download."""
+    return sorted({(name, t) for name, data in downloads.items() for t in texts if t in data.decode("utf-8-sig")})
+
+
+def every_suggestion_line(claims):
+    return {line for c in claims for state in STATES for s in review.suggestions(claims, c, state) for line in s.lines}
+
+
+def test_no_suggestion_text_reaches_any_export(con, tmp_path):
+    setup(con, tmp_path, skip=(8,), dup=(3,))                            # Site A: March twice, no August
+    make_pdf(tmp_path / "q.pdf", [[QUOTE], ["Siirto"]])
+    not_there = fact(site="Site Q", period="2025-02", source_file="q.pdf", page=2)     # quote is on page 1
+    ledger.insert(con, [not_there, *unit_conflict_pair(tmp_path, file="u.pdf", period="2025-09", site="Site U")])
+    review.refresh(con, tmp_path)
+    original = next(c for c in ledger.all_claims(con) if c.source_file == "03.pdf")
+    review.approve(con, tmp_path, original.id, "Reviewer R", "Checked the figure against the invoice page.")
+    claims = ledger.all_claims(con)
+    codes = {s.code for c in claims for s in review.suggestions(claims, c, "needs")}
+    assert {"quote_not_found", "unit_conflict", "month_missing", "input_open"} <= codes, f"setup: {codes}"
+
+    first = exports(con)
+    assert b"Reviewer R" in first["audit csv"], "setup: the audit CSV has a decision"
+    lines = every_suggestion_line(claims)
+    request = review.supplier_request("Site B", "2025", ["2025-08"], "Example Energy Oy", "Sender Nobody")
+    assert lines and request
+    assert exports(con) == first                                            # byte-identical after all those calls
+    assert found_in(first, [*lines, request, *TEMPLATE_SENTENCES, "Example Energy Oy", "Sender Nobody"]) == []
+
+
+def test_the_export_leak_check_can_fail(con, tmp_path):
+    """Control: put one real suggestion line into a claim's notes (as a leak would) and the check finds it."""
+    claims = setup(con, tmp_path, skip=(8,))
+    line = next(iter(every_suggestion_line(claims)))
+    january = next(c for c in claims if c.source_file == "01.pdf")
+    ledger.edit(con, january.id, {"notes": line}, who="Reviewer R", reason="control: a leaked suggestion")
+    # Found in the JSON (the claim's notes) and in the audit CSV (the edit's Detail column records the new notes).
+    assert found_in(exports(con), [line]) == [("audit csv", line), ("json", line)]
 
 
 def test_suggestions_are_empty_unless_the_state_is_needs(con, tmp_path, invoice_pdf):
