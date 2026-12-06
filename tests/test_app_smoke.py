@@ -2,6 +2,7 @@
 reviewer (types a name, presses a button). This proves the screen's own code runs and drives the ledger; it does not
 prove how real Streamlit draws it. For that, run `uv run streamlit run src/app.py` and look."""
 import csv
+import hashlib
 import io
 import json
 import runpy
@@ -39,7 +40,8 @@ def make_stub(inputs=None, submit=(), state=None):
     def rerun():
         raise Rerun()
 
-    st.text_input.side_effect = lambda label, *a, **kw: value(kw.get("key"), kw.get("value", ""))
+    # A keyed box is typed into by its key; a box with no key (the supplier name) by its label.
+    st.text_input.side_effect = lambda label, *a, **kw: value(kw["key"] if "key" in kw else label, kw.get("value", ""))
     st.text_area.side_effect = lambda label, *a, **kw: value(kw.get("key"), kw.get("value", ""))
     st.number_input.side_effect = lambda label, *a, **kw: value(kw.get("key"), kw.get("value"))
     st.selectbox.side_effect = selectbox
@@ -284,6 +286,8 @@ def test_the_json_download_is_offered_only_where_the_csv_is(workspace, monkeypat
 # --- Step 3: the suggestion (rule-based) box ------------------------------------------------------------------------
 
 STEP_3 = ":blue[**STEP 3 · DECIDE**]"
+SUPPLIER_LABEL = "Supplier name (not saved)"
+NAME = "Example Energy Oy"
 
 
 def make_review_workspace(tmp_path, monkeypatch, extra=()):
@@ -400,6 +404,8 @@ def test_no_ai_or_agent_wording_on_screen(tmp_path, monkeypatch):
         assert st.session_state["selected"] == figure.id
         seen += rendered(st)
     assert review.SUGGESTION_LABEL in seen, "setup: a suggestion box was shown"
+    assert SUPPLIER_LABEL in seen and any(s.startswith("Subject: Missing electricity invoice") for s in seen), \
+        "setup: the supplier request and its template were shown"
     found = sorted({s for s in seen if re.search(r"\bAI\b", s) or re.search(r"agent", s, re.IGNORECASE)})
     assert found == [], found
 
@@ -438,3 +444,102 @@ def test_correction_form_defaults_are_the_figures_own_fields(tmp_path, monkeypat
     st = make_stub(state={"selected": c.id})                                  # the approve form's reason, too
     run_app(monkeypatch, st)
     assert "value" not in widget("text_area", f"reason_{c.id}")
+
+
+# --- the supplier request for a missing month: a fixed template, the name typed on screen and never kept -----------
+
+def total_of(claims, site):
+    return next(c for c in claims if c.quantity == "total_energy" and c.site == site)
+
+
+def template_shown(st):
+    return [c.args[0] for c in st.code.call_args_list if c.args and str(c.args[0]).startswith("Subject:")]
+
+
+def supplier_boxes(st):
+    return [c for c in st.text_input.call_args_list if c.args and c.args[0] == SUPPLIER_LABEL]
+
+
+def spy_on_writers(monkeypatch):
+    """Record every call to the functions that write a decision or a claim. Returns the list of calls."""
+    seen = []
+    for module, names in ((review, ("approve", "correct")),
+                          (ledger, ("approve", "edit", "insert", "record_check", "rebuild_computed"))):
+        for name in names:
+            real = getattr(module, name)
+
+            def spy(*a, _real=real, _name=f"{module.__name__}.{name}", **k):
+                seen.append((_name, a, k))
+                return _real(*a, **k)
+            monkeypatch.setattr(module, name, spy)
+    return seen
+
+
+def test_supplier_request_shows_the_typed_name_and_does_not_keep_it(tmp_path, monkeypatch):
+    ws, _ = make_review_workspace(tmp_path, monkeypatch)                 # Site A has no August invoice
+    claims, _ = current(ws, _.id)
+    total = total_of(claims, "Site A")
+    assert "month_missing" in [f.code for f in total.flags]
+    writes = spy_on_writers(monkeypatch)
+    st = make_stub(inputs={SUPPLIER_LABEL: NAME}, state={"selected": total.id, "refreshed": True})
+    run_app(monkeypatch, st)
+    assert template_shown(st) == [review.supplier_request("Site A", "2025", ["2025-08"], NAME)]
+    assert next(c for c in st.code.call_args_list if c.args[0] == template_shown(st)[0]).kwargs == {"language": None}
+    [box] = supplier_boxes(st)
+    assert "key" not in box.kwargs
+    assert [c for c in st.expander.call_args_list if c.args and c.args[0] == "Supplier request (not saved)"] \
+        and all(not c.kwargs.get("expanded") for c in st.expander.call_args_list
+                if c.args and c.args[0] == "Supplier request (not saved)")                       # collapsed
+    assert not [k for k in st.session_state if NAME in str(k)]
+    assert not [k for k, v in st.session_state.items() if NAME in repr(v)]
+    assert not [w for w in writes if NAME in repr(w)] and writes == []                 # nothing was written at all
+
+
+def test_supplier_request_without_a_typed_name_shows_the_placeholder_text(tmp_path, monkeypatch):
+    ws, _ = make_review_workspace(tmp_path, monkeypatch)
+    claims, _ = current(ws, _.id)
+    st = make_stub(state={"selected": total_of(claims, "Site A").id})
+    run_app(monkeypatch, st)
+    [text] = template_shown(st)
+    assert "To: [supplier name]" in text.splitlines()
+
+
+def test_supplier_box_placeholder_names_the_site(tmp_path, monkeypatch):
+    site_b = month_claims(tmp_path, site="Site B", skip=(5,), name="B-{m:02d}.pdf")   # Site B has no May invoice
+    ws, _ = make_review_workspace(tmp_path, monkeypatch, extra=site_b)
+    claims, _ = current(ws, _.id)
+    shown = {}
+    for site in ("Site A", "Site B"):
+        st = make_stub(state={"selected": total_of(claims, site).id})
+        run_app(monkeypatch, st)
+        [box] = supplier_boxes(st)
+        shown[site] = (box.args[0], box.kwargs.get("placeholder"))
+    assert shown == {"Site A": (SUPPLIER_LABEL, "Supplier for Site A"), "Site B": (SUPPLIER_LABEL, "Supplier for Site B")}
+
+
+def test_no_supplier_box_when_no_month_is_missing(tmp_path, monkeypatch):
+    site_c = month_claims(tmp_path, site="Site C", dup=(3,), name="C-{m:02d}.pdf")   # all twelve months, March twice
+    ws, september = make_review_workspace(tmp_path, monkeypatch, extra=site_c)
+    claims, _ = current(ws, september.id)
+    total = total_of(claims, "Site C")
+    assert [f.code for f in total.flags] == ["month_unresolved"]
+    st = make_stub(state={"selected": total.id})
+    run_app(monkeypatch, st)
+    assert "These months are not counted until a person decides:" in texts(st, "markdown")
+    assert supplier_boxes(st) == [] and template_shown(st) == []
+    st = make_stub(state={"selected": september.id})                       # not a total
+    run_app(monkeypatch, st)
+    assert review.SUGGESTION_LABEL in texts(st, "caption")
+    assert supplier_boxes(st) == [] and template_shown(st) == []
+
+
+def test_rendering_suggestions_leaves_the_ledger_file_unchanged(tmp_path, monkeypatch):
+    ws, _ = make_review_workspace(tmp_path, monkeypatch)
+    claims, _ = current(ws, _.id)
+    total = total_of(claims, "Site A")
+    files = lambda: {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in (ws / "data").glob("ledger.sqlite*")}
+    before = files()
+    st = make_stub(inputs={SUPPLIER_LABEL: NAME}, state={"selected": total.id, "refreshed": True})
+    run_app(monkeypatch, st)                                              # refreshed: the app's one-time refresh is skipped
+    assert template_shown(st), "setup: the supplier request was shown"
+    assert files() == before

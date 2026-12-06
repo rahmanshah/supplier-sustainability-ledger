@@ -336,6 +336,12 @@ def suggestion_box(claims, c, state):
     for s in found:
         for line in s.lines:
             st.markdown(review.md_escape(line))
+        if s.missing:
+            # The supplier name is typed here and used only in the template below. No key: it is not put in
+            # st.session_state, and the placeholder names the site so a name typed for one site does not carry over.
+            with st.expander("Supplier request (not saved)"):
+                supplier = st.text_input("Supplier name (not saved)", placeholder=f"Supplier for {c.site}")
+                st.code(review.supplier_request(c.site, c.period, list(s.missing), supplier), language=None)
 
 
 def decide(con, claims, edits, c, state, who, year, shown_ids, advance):
