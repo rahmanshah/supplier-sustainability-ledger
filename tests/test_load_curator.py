@@ -126,7 +126,8 @@ def test_curator_conflict_becomes_a_note_not_a_flag():
     assert all(c.flags == [] for c in r.claims)
 
 
-# --- no model-written text reaches the ledger (CLAUDE.md: only value, unit, quote, file, page and method) ---------
+# --- no model-written text reaches the ledger (CLAUDE.md: only value, unit, quote, file and page, plus the fixed
+# load_curator.CONFLICT_HINT in notes for an unresolved Curator conflict) ------------------------------------------
 
 HINT = "GAIK Curator reported an unresolved conflict for this figure (hint only)."
 ROOT = Path(__file__).resolve().parent.parent

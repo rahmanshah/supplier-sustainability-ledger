@@ -33,10 +33,6 @@ def extract_model() -> str:
     return model_name("MODEL_EXTRACT")
 
 
-def reason_model() -> str:
-    return model_name("MODEL_REASON")
-
-
 _CLIENT: openai.OpenAI | None = None
 _CLIENT_LOCK = threading.Lock()
 
