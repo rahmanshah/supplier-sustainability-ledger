@@ -293,6 +293,19 @@ def test_a_totals_row_note_agrees_with_the_number_of_months(con, tmp_path, kw, w
     assert review.row_note(claims, total, "needs", {}) == want
 
 
+@pytest.mark.parametrize("dup, want", [
+    ((3,), "Decide that month's figure (approve exactly one), and the total updates."),
+    ((3, 9), "Decide each month's figure (approve exactly one per month), and the total updates."),
+    ((3, 9, 11), "Decide each month's figure (approve exactly one per month), and the total updates."),
+], ids=["one-waiting", "two-waiting", "three-waiting"])
+def test_advice_for_undecided_months_agrees_with_the_number_of_months(con, tmp_path, dup, want):
+    claims = setup(con, tmp_path, dup=dup)
+    total = comp(con)
+    assert total.flags[0].code == "month_unresolved"
+    _, todo, _ = review.explain(claims, total, "needs")
+    assert todo == want
+
+
 def test_a_decision_message_says_what_happened_to_the_total(con, tmp_path):
     claims = setup(con, tmp_path, skip=(8,), dup=(3,))
     before = review.snapshot(claims)

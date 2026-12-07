@@ -476,7 +476,8 @@ def _problem(claims: list[Claim], c: Claim, flag) -> tuple[str, str]:
         wait = _names(ms, "waiting")
         return (f"{_join(wait)} {'is' if len(wait) == 1 else 'are'} waiting for a decision, so this total leaves "
                 f"{'it' if len(wait) == 1 else 'them'} out.",
-                "Decide that month's figure (approve exactly one), and the total updates.")
+                "Decide that month's figure (approve exactly one), and the total updates." if len(wait) == 1 else
+                "Decide each month's figure (approve exactly one per month), and the total updates.")
     return FLAG_TEXT.get(code, (flag_sentence(code), "Look at the evidence, then approve or correct it."))
 
 
