@@ -370,6 +370,38 @@ def test_load_curator_dry_run_creates_no_file(tmp_path, monkeypatch):
     assert not path.exists()
 
 
+def text_file(path):
+    path.write_text("hello, this is not a database\n", encoding="utf-8")
+    return path
+
+
+def other_tables_file(path):
+    import sqlite3
+    raw = sqlite3.connect(path)
+    raw.execute("CREATE TABLE something (x)")
+    raw.commit()
+    raw.close()
+    return path
+
+
+@pytest.mark.parametrize("make", [text_file, other_tables_file], ids=["text-file", "sqlite-other-tables"])
+def test_load_curator_says_a_file_is_not_a_ledger_and_leaves_it_alone(tmp_path, monkeypatch, capsys, make):
+    path = make(tmp_path / "ledger.sqlite")
+    before = path.read_bytes()
+    assert run_load(monkeypatch, tmp_path, path) == 1                # returns: no exception, so no traceback
+    assert capsys.readouterr().err == f"Not a ledger file: {path}. Nothing was changed.\n"
+    assert path.read_bytes() == before
+
+
+def test_load_curator_creates_a_ledger_at_a_missing_path(tmp_path, monkeypatch, capsys):
+    path = tmp_path / "new" / "ledger.sqlite"
+    assert run_load(monkeypatch, tmp_path, path) == 0
+    assert capsys.readouterr().err == ""
+    con = ledger.connect(path)
+    assert len(ledger.all_claims(con)) == 2
+    con.close()
+
+
 def test_load_curator_still_refuses_a_ledger_with_the_old_schema(tmp_path, monkeypatch):
     from test_ledger import old_schema_file
     path = old_schema_file(tmp_path / "ledger.sqlite")

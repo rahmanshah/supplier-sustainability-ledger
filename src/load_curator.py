@@ -182,7 +182,11 @@ def main() -> int:
         return 0
 
     path = Path(args.ledger)
-    con = ledger.open_or_create(path)
+    try:
+        con = ledger.open_or_create(path)
+    except ledger.NotALedgerError:
+        print(f"Not a ledger file: {path}. Nothing was changed.", file=sys.stderr)
+        return 1
     have = {r["id"] for r in con.execute("SELECT id FROM claims")}
     new = [c for c in result.claims if c.id not in have]
     if new:

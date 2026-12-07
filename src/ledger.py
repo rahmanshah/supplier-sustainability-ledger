@@ -83,6 +83,10 @@ class OldSchemaError(RuntimeError):
     """The ledger file was created by an older version of this code."""
 
 
+class NotALedgerError(ValueError):
+    """The file is not a claim ledger: not an SQLite database, or one with tables but not claims and edits."""
+
+
 def _now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
@@ -128,19 +132,36 @@ def create(path: Path = DB, replace: bool = False) -> sqlite3.Connection:
     return con
 
 
+def _tables_read_only(path: Path) -> set[str]:
+    """The table names in an existing file, read with mode=ro so nothing can be written. Raises NotALedgerError if
+    the file is not an SQLite database."""
+    try:
+        ro = sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)
+        try:
+            return {r[0] for r in ro.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
+        finally:
+            ro.close()
+    except sqlite3.DatabaseError as e:
+        if e.sqlite_errorname != "SQLITE_NOTADB":        # locked, unreadable, ...: not ours to reword
+            raise
+        raise NotALedgerError(f"{path} is not an SQLite database; it was left unchanged") from e
+
+
 def open_or_create(path: Path = DB) -> sqlite3.Connection:
     """Open the ledger at `path`, creating the schema if the file is missing or has no tables (an empty file left by
     a bare sqlite3.connect). A file that already has tables is never overwritten: a ledger is opened as it is, and a
-    file with other tables is refused. An old ledger still raises OldSchemaError (from connect)."""
+    file that is not SQLite or has other tables is refused with NotALedgerError, found by a read-only look before
+    anything can write to it. An old ledger still raises OldSchemaError (from connect)."""
     path = Path(path)
+    if path.exists() and path.stat().st_size:
+        names = _tables_read_only(path)
+        if names and not {"claims", "edits"} <= names:
+            raise NotALedgerError(f"{path} is not a claim ledger (tables: {', '.join(sorted(names))}); it was left unchanged")
     path.parent.mkdir(parents=True, exist_ok=True)
     con = connect(path)
     names = {r["name"] for r in con.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
     if not names:
         con.executescript(SCHEMA)
-    elif not {"claims", "edits"} <= names:
-        con.close()
-        raise ValueError(f"{path} is not a claim ledger (tables: {', '.join(sorted(names))}); it was left unchanged")
     return con
 
 

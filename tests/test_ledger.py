@@ -193,6 +193,15 @@ def test_open_or_create_refuses_a_file_with_other_tables_and_leaves_it_alone(tmp
     assert path.read_bytes() == before and tables(path) == {"something"}
 
 
+def test_open_or_create_refuses_a_file_that_is_not_sqlite_and_leaves_it_alone(tmp_path):
+    path = tmp_path / "notes.sqlite"
+    path.write_text("hello, this is not a database\n", encoding="utf-8")
+    before = path.read_bytes()
+    with pytest.raises(ledger.NotALedgerError):
+        ledger.open_or_create(path)
+    assert path.read_bytes() == before
+
+
 def test_open_or_create_still_refuses_the_old_schema(tmp_path):
     path = old_schema_file(tmp_path / "old.sqlite")
     with pytest.raises(ledger.OldSchemaError):
