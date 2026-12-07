@@ -12,6 +12,9 @@ page and quote it came from, checked by code, approved by a person. Built on Lin
   never touches edits.
 - Every edits row is written by ledger._write, so the figure snapshot (site, period, quantity, type, value, unit)
   is always stored. Do not add another writer.
+- "code" is the checks' own name in edits.who (ledger.record_check). A person may not use it: ledger.approve and
+  ledger.edit refuse any name for which ledger.reserved_name is true (stripped, any case; "Codey" is fine), and the
+  review screen treats it as no name. Existing rows are not changed.
 - Do not infer "approved" from edits rows; use claims.status. review.approvals() also requires the decision's
   snapshot to match the claim's current figure.
 - A computed claim keeps its id when only its value changes; earlier decisions applied to the earlier figure. The

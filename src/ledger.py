@@ -70,6 +70,14 @@ CREATE TABLE edits (
 # What an edits row records about the claim it is about (see figure_snapshot).
 FIGURE_FIELDS = ("site", "period", "quantity", "type", "value", "unit")
 
+# The name the automatic checks write under (record_check). A person may not use it.
+RESERVED_NAME_MESSAGE = 'The name "code" is reserved for the automatic checks. Enter your own name.'
+
+
+def reserved_name(who: str) -> bool:
+    """True if `who`, stripped, is "code" in any case. Names that only contain it ("Codey", "Ann Code") are allowed."""
+    return who.strip().casefold() == "code"
+
 
 class OldSchemaError(RuntimeError):
     """The ledger file was created by an older version of this code."""
@@ -240,6 +248,8 @@ def edit(con: sqlite3.Connection, claim_id: str, changes: dict, who: str, reason
     itself changed, marks it person-approved, and logs every changed field."""
     if not who.strip() or not reason.strip():
         raise ValueError("an edit needs who and a reason")
+    if reserved_name(who):
+        raise ValueError(RESERVED_NAME_MESSAGE)
     old = get(con, claim_id)
     if old.type == "computed":
         raise ValueError(f"{claim_id} is computed: correct its inputs, code recomputes it")
@@ -262,6 +272,8 @@ def approve(con: sqlite3.Connection, claim_id: str, who: str, reason: str = "acc
     """A person accepts a figure as it is (flags stay on record)."""
     if not who.strip():
         raise ValueError("an approval needs who")
+    if reserved_name(who):
+        raise ValueError(RESERVED_NAME_MESSAGE)
     old = get(con, claim_id)
     new = old.model_copy(update={"status": "person-approved"})
     _write(con, old, new, ("status",), who, reason, at)

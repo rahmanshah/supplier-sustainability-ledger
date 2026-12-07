@@ -63,6 +63,9 @@ def sidebar(con, everything, edits):
         st.markdown("**Supplier sustainability ledger**")
         st.caption("Models read · rules decide · a person approves")
         who = st.text_input("Your name", key="who", placeholder="Type your name first")
+        if ledger.reserved_name(who):                   # the checks' own name: treated as no name at all
+            st.error(ledger.RESERVED_NAME_MESSAGE)
+            who = ""
         st.caption("Written to the audit log with every decision.")
         with st.expander("How this works", expanded=not st.session_state.get("seen_intro", False)):
             st.markdown(HOW_IT_WORKS)
