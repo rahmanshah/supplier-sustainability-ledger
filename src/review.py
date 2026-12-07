@@ -724,7 +724,9 @@ def row_note(claims: list[Claim], c: Claim, state: str, approved: dict) -> str:
         ms = months(claims, c)
         gone = _names(ms, "missing" if code == "month_missing" else "waiting")
         n = sum(x["kind"] in ("counted", "approved") for x in ms)
-        return f"{_join(gone)} {'has no invoice' if code == 'month_missing' else 'is undecided'}, so {n} of 12 months"
+        one = len(gone) == 1
+        verb = ("has" if one else "have") + " no invoice" if code == "month_missing" else ("is" if one else "are") + " undecided"
+        return f"{_join(gone)} {verb}, so {n} of 12 months"
     return ROW_NOTE.get(code) or flag_short(code).capitalize()
 
 

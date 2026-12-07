@@ -279,6 +279,20 @@ def test_explaining_a_figure_is_one_sentence_of_problem_and_one_of_what_to_do(co
     assert "2025-03" not in row["title"]                              # plain wording, no codes
 
 
+@pytest.mark.parametrize("kw, want", [
+    ({"dup": (3,)}, "March is undecided, so 11 of 12 months"),
+    ({"dup": (3, 9)}, "March and September are undecided, so 10 of 12 months"),
+    ({"dup": (3, 9, 11)}, "March, September and November are undecided, so 9 of 12 months"),
+    ({"skip": (8,)}, "August has no invoice, so 11 of 12 months"),
+    ({"skip": (7, 8)}, "July and August have no invoice, so 10 of 12 months"),
+    ({"skip": (3, 7, 8)}, "March, July and August have no invoice, so 9 of 12 months"),
+], ids=["one-undecided", "two-undecided", "three-undecided", "one-missing", "two-missing", "three-missing"])
+def test_a_totals_row_note_agrees_with_the_number_of_months(con, tmp_path, kw, want):
+    claims = setup(con, tmp_path, **kw)
+    total = comp(con)
+    assert review.row_note(claims, total, "needs", {}) == want
+
+
 def test_a_decision_message_says_what_happened_to_the_total(con, tmp_path):
     claims = setup(con, tmp_path, skip=(8,), dup=(3,))
     before = review.snapshot(claims)
